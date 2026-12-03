@@ -113,10 +113,10 @@ public:
     void mouseUp (const juce::MouseEvent& event) override;
 
 private:
-    void setupKnob(juce::Slider& s, juce::Label& l, const juce::String& name,
+    void setupKnob(juce::Component& parent, juce::Slider& s, juce::Label& l, const juce::String& name,
                    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>& att,
                    const juce::String& paramID);
-    void setupFader(juce::Slider& s, juce::Label& l,
+    void setupFader(juce::Component& parent, juce::Slider& s, juce::Label& l,
                     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>& att,
                     const juce::String& paramID);
     void layout();
@@ -161,7 +161,7 @@ private:
     std::vector<juce::Label> sectionHeaders;
     juce::Slider kickTransientSlider, kickDecaySlider, kickTuneSlider, kickHeatSlider;
     juce::Label kickTransientLabel, kickDecayLabel, kickTuneLabel, kickHeatLabel;
-    juce::ToggleButton kick608Toggle;
+    juce::TextButton kick608Toggle;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> kickTransientAtt, kickDecayAtt, kickTuneAtt, kickHeatAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> kick608Att;
     juce::Slider snareDecaySlider, snarePitchSlider, snareSnappySlider, snareColorSlider, panSnSlider;
@@ -223,17 +223,17 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> driveAtt, driveToneAtt, driveMixAtt;
     juce::Label delayLabel, delayTimeLabel, delayFdbkLabel, delayMixLabel;
     juce::Slider delayTimeSlider, delayFdbkSlider, delayMixSlider;
-    juce::ToggleButton delayPingPongToggle;
+    juce::TextButton delayPingPongToggle;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> delayTimeAtt, delayFdbkAtt, delayMixAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> delayPingPongAtt;
     juce::Label reverbLabel, reverbSizeLabel, reverbDampLabel, reverbMixLabel;
     juce::Slider reverbSizeSlider, reverbDampSlider, reverbMixSlider;
-    juce::ToggleButton reverbHallToggle;
+    juce::TextButton reverbHallToggle;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> reverbSizeAtt, reverbDampAtt, reverbMixAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> reverbHallAtt;
     juce::Slider filterCutoffSlider, filterResSlider;
     juce::Label filterCutoffLabel, filterResLabel;
-    juce::ToggleButton filterOnToggle, filterHpToggle, filter24dbToggle;
+    juce::TextButton filterOnToggle, filterHpToggle, filter24dbToggle;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> filterCutoffAtt, filterResAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> filterOnAtt, filterHpAtt, filter24dbAtt;
     juce::Label driveSection, delaySection, reverbSection;
@@ -241,7 +241,7 @@ private:
     // SETTINGS
     juce::Label settingsSection, transPrideLabel, bitCrunchLabel, presetLabel;
     std::unique_ptr<S116::LabelledCombo> themeColorCombo, accentColorCombo;
-    juce::ToggleButton transPrideToggle, bitCrunchToggle;
+    juce::TextButton transPrideToggle, bitCrunchToggle;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> transPrideAtt, bitCrunchAtt;
     juce::TextButton savePresetBtn, loadPresetBtn;
     juce::Label versionLabel;
@@ -288,6 +288,11 @@ public:
     void auditRepaint();
     void auditStepGrid();
     void auditBehaviour();
+    void auditInventory();
+    void auditHeader();
+    void auditUnstyled();
+    void auditTextFormats();
+    void auditLayoutRules();
     void runSnapshots();
     void runAllAudits();
 #endif
