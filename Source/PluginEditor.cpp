@@ -457,9 +457,9 @@ void Super606AudioProcessorEditor::layout()
         const int startX = (W - totalW) / 2;
         for (int i = 0; i < n; ++i)
         {
-            const int x = startX + i * (padW + gap);
-            drumPads[i].setBounds (x, margin + 40, padW, padH);
-            drumPadLabels[i].setBounds (x, margin + 40 + padH + 4, padW, 16);
+            const int px = startX + i * (padW + gap);
+            drumPads[i].setBounds (px, margin + 40, padW, padH);
+            drumPadLabels[i].setBounds (px, margin + 40 + padH + 4, padW, 16);
         }
         padSection.setBounds (margin, margin, 200, 16);
     }
@@ -881,10 +881,10 @@ void Super606AudioProcessorEditor::auditInventory()
             if (c->isShowing()) ++shown;
             if (c->getWidth() > 0 && c->getHeight() > 0 && pe.page->getLocalBounds().contains (c->getBounds())) ++nonempty;
             const auto ctr = c->getBounds().getCentre();
-            const auto p = img.getPixelAt (ctr.x, ctr.y).getARGB();
-            const int d = std::abs ((int) ((p >> 16) & 255) - (int) ((bg >> 16) & 255))
-                        + std::abs ((int) ((p >> 8) & 255) - (int) ((bg >> 8) & 255))
-                        + std::abs ((int) (p & 255) - (int) (bg & 255));
+            const auto px = img.getPixelAt (ctr.x, ctr.y).getARGB();
+            const int d = std::abs ((int) ((px >> 16) & 255) - (int) ((bg >> 16) & 255))
+                        + std::abs ((int) ((px >> 8) & 255) - (int) ((bg >> 8) & 255))
+                        + std::abs ((int) (px & 255) - (int) (bg & 255));
             if (d > 20) ++pix;
         }
         std::cout << "INVENTORY " << pe.name << ": total " << total << " showing " << shown
