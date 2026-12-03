@@ -103,6 +103,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout Super606AudioProcessor::crea
 
     layout.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("ui_trans_pride", 1), "Trans Pride Accent", false));
 
+    layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("gui_theme", 1), "GUI Theme",
+        juce::StringArray { "Graphite", "JP-8000 Blue", "Classic Silver", "SH-101 Red" }, 2,
+        juce::AudioParameterChoiceAttributes().withAutomatable(false)));
+
     // Sequencer Settings
     layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("seq_bpm", 1), "Tempo BPM", 40.0f, 240.0f, 120.0f));
     juce::StringArray seqLengths = { "16 STEPS", "32 STEPS", "48 STEPS", "64 STEPS" };
