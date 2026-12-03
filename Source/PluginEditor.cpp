@@ -30,6 +30,10 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     addAndMakeVisible (header);
     addAndMakeVisible (gestureLcd);
     addAndMakeVisible (bpmLcd);
+    bpmCaption.setText ("BPM", juce::dontSendNotification);
+    bpmCaption.getProperties().set ("style", "caption");
+    addAndMakeVisible (bpmCaption);
+    gestureLcd.setLines ({ "S-606 / READY" });
     bpmLcd.onCommit = [this] (const juce::String& t) { setBpm (t); };
     bpmLcd.onDrag   = [this] (float dy) { setBpm (juce::String (bpm() - (int) dy)); refreshBpm(); };
 
@@ -55,10 +59,12 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     }
 
     // ---------------- DRUMS ----------------
+    static const char* vIds[8] = { "bd", "sn", "cl", "ch", "oh", "cy", "lt", "ht" };
     setupKnob (pageDrums, kickTransientSlider, kickTransientLabel, "TRANS",  kickTransientAtt, "kick_transient");
     setupKnob (pageDrums, kickDecaySlider,     kickDecayLabel,     "DECAY",  kickDecayAtt,     "kick_decay");
     setupKnob (pageDrums, kickTuneSlider,      kickTuneLabel,      "TUNE",   kickTuneAtt,      "kick_tune");
     setupKnob (pageDrums, kickHeatSlider,      kickHeatLabel,      "HEAT",   kickHeatAtt,      "kick_heat");
+    setupKnob (pageDrums, kickPanSlider,       kickPanLabel,       "PAN",    kickPanAtt,       "pan_bd");
     setupKnob (pageDrums, snareDecaySlider,    snareDecayLabel,    "DECAY",  snareDecayAtt,    "snare_decay");
     setupKnob (pageDrums, snarePitchSlider,    snarePitchLabel,    "PITCH",  snarePitchAtt,    "snare_pitch");
     setupKnob (pageDrums, snareSnappySlider,   snareSnappyLabel,   "SNAPPY", snareSnappyAtt,   "snare_snappy");
@@ -168,8 +174,8 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     {
         seqMuteBtns[v].setButtonText ("M"); seqMuteBtns[v].getProperties().set ("s116Compact", true);
         seqSoloBtns[v].setButtonText ("S"); seqSoloBtns[v].getProperties().set ("s116Compact", true);
-        seqMuteAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "mute_" + juce::String (vNames[v + 1]), seqMuteBtns[v]);
-        seqSoloAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "solo_" + juce::String (vNames[v + 1]), seqSoloBtns[v]);
+        seqMuteAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "mute_" + juce::String (vIds[v]), seqMuteBtns[v]);
+        seqSoloAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "solo_" + juce::String (vIds[v]), seqSoloBtns[v]);
         pageSeq.addAndMakeVisible (seqMuteBtns[v]); pageSeq.addAndMakeVisible (seqSoloBtns[v]);
     }
     pageSeq.addChildComponent (playhead);
@@ -184,7 +190,9 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
 
         mixerPanDials[v].setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         mixerPanDials[v].setRange (0.0, 1.0);
-        mixerPanAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, "pan_" + juce::String (vNames[v + 1]), mixerPanDials[v]);
+        mixerPanDials[v].setNumDecimalPlacesToDisplay (2);
+        mixerPanDials[v].textFromValueFunction = [] (double val) { return juce::String (val, 2); };
+        mixerPanAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, "pan_" + juce::String (vIds[v]), mixerPanDials[v]);
         mixerPanDials[v].setWantsKeyboardFocus (false); mixerPanDials[v].setMouseClickGrabsKeyboardFocus (false);
         pageMixer.addAndMakeVisible (mixerPanDials[v]);
 
@@ -192,12 +200,12 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
         mixerPanLabels[v].getProperties().set ("style", "caption");
         pageMixer.addAndMakeVisible (mixerPanLabels[v]);
 
-        setupFader (pageMixer, mixerFaders[v], mixerFaderLabels[v], mixerFaderAtts[v], "vol_" + juce::String (vNames[v + 1]));
+        setupFader (pageMixer, mixerFaders[v], mixerFaderLabels[v], mixerFaderAtts[v], "vol_" + juce::String (vIds[v]));
 
         mixerMuteBtns[v].setButtonText ("M"); mixerMuteBtns[v].getProperties().set ("s116Compact", true);
         mixerSoloBtns[v].setButtonText ("S"); mixerSoloBtns[v].getProperties().set ("s116Compact", true);
-        mixerMuteAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "mute_" + juce::String (vNames[v + 1]), mixerMuteBtns[v]);
-        mixerSoloAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "solo_" + juce::String (vNames[v + 1]), mixerSoloBtns[v]);
+        mixerMuteAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "mute_" + juce::String (vIds[v]), mixerMuteBtns[v]);
+        mixerSoloAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "solo_" + juce::String (vIds[v]), mixerSoloBtns[v]);
         pageMixer.addAndMakeVisible (mixerMuteBtns[v]); pageMixer.addAndMakeVisible (mixerSoloBtns[v]);
     }
     masterLabel.setText ("MASTER", juce::dontSendNotification);
@@ -228,7 +236,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
             fxMatrixToggles[r][v].setButtonText ("");
             fxMatrixToggles[r][v].getProperties().set ("s116Step", true);
             fxMatrixToggles[r][v].setWantsKeyboardFocus (false);
-            fxMatrixAtts[r][v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "route_" + juce::String (fxNames[r]).toLowerCase() + "_" + juce::String (vNames[v + 1]), fxMatrixToggles[r][v]);
+            fxMatrixAtts[r][v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "route_" + juce::String (fxNames[r]).toLowerCase() + "_" + juce::String (vIds[v]), fxMatrixToggles[r][v]);
             pageFx.addAndMakeVisible (fxMatrixToggles[r][v]);
         }
 
@@ -402,9 +410,10 @@ void Super606AudioProcessorEditor::layout()
     const int headH = 72;
     header.setBounds (0, 0, W, headH);
 
-    int x = 36;
+    int x = 130;
     const int tabW = 84, tabGap = 6;
     for (int t = 0; t < 6; ++t) { tabButtons[t].setBounds (x, 20, tabW, 34); x += tabW + tabGap; }
+    bpmCaption.setBounds (W - 300, 20, 40, 20);
     bpmLcd.setBounds (W - 260, 20, 110, 34);
     gestureLcd.setBounds (36 + 6 * (tabW + tabGap), 20, 220, 34);
 
@@ -474,13 +483,13 @@ void Super606AudioProcessorEditor::layout()
             mixerStripLabels[v].setBounds (sx, margin, stripW, 16);
             const int h = S116::layout::placeKnob (mixerPanDials[v], mixerPanLabels[v], sx, margin + 20, stripW, 42, false);
             const int fy = margin + 20 + h + 10;
-            mixerFaders[v].setBounds (sx, fy, stripW, 150);
+            mixerFaders[v].setBounds (sx + (int)(stripW * 0.5f - stripW * 0.62f), fy, stripW, 150);
             mixerMuteBtns[v].setBounds (sx, fy + 150, stripW / 2, 34);
             mixerSoloBtns[v].setBounds (sx + stripW / 2, fy + 150, stripW / 2, 34);
         }
         const int mx = margin + 8 * (stripW + gap);
         masterLabel.setBounds (mx, margin, stripW, 16);
-        masterFader.setBounds (mx, margin + 20, stripW, 150);
+        masterFader.setBounds (mx + (int)(stripW * 0.5f - stripW * 0.62f), margin + 20, stripW, 150);
     }
 
     // ---------------- FX ----------------
@@ -495,7 +504,10 @@ void Super606AudioProcessorEditor::layout()
                 S116::layout::placeStepButton (fxMatrixToggles[r][v], margin + labelW + v * colW, y + 4, colW);
         }
         for (int v = 0; v < 8; ++v)
+        {
+            fxColLabels[v].setJustificationType (juce::Justification::centred);
             fxColLabels[v].setBounds (margin + labelW + v * colW, margin, colW, 16);
+        }
 
         const int unitY = margin + 22 + 3 * 44 + 16;
         const int unitW = (W - 2 * margin - 3 * 8) / 4;
@@ -521,11 +533,11 @@ void Super606AudioProcessorEditor::layout()
             }
         }
         const int tgY = unitY + 190;
-        delayPingPongToggle.setBounds (margin + 1 * (unitW + 8), tgY, unitW, 34);
-        reverbHallToggle.setBounds (margin + 2 * (unitW + 8), tgY, unitW, 34);
-        filterOnToggle.setBounds (margin + 3 * (unitW + 8), tgY, unitW / 3, 34);
-        filterHpToggle.setBounds (margin + 3 * (unitW + 8) + unitW / 3, tgY, unitW / 3, 34);
-        filter24dbToggle.setBounds (margin + 3 * (unitW + 8) + 2 * unitW / 3, tgY, unitW / 3, 34);
+        delayPingPongToggle.setBounds (margin + 1 * (unitW + 8), tgY, 100, 34);
+        reverbHallToggle.setBounds (margin + 2 * (unitW + 8), tgY, 100, 34);
+        filterOnToggle.setBounds (margin + 3 * (unitW + 8), tgY, 32, 34);
+        filterHpToggle.setBounds (margin + 3 * (unitW + 8) + 34, tgY, 32, 34);
+        filter24dbToggle.setBounds (margin + 3 * (unitW + 8) + 68, tgY, 40, 34);
     }
 
     // ---------------- SETTINGS ----------------
@@ -535,10 +547,10 @@ void Super606AudioProcessorEditor::layout()
         chassisCombo->setBounds (margin, margin + 20, colW, 52);
         themeColorCombo->setBounds (margin + colW + gap, margin + 20, colW, 52);
         accentColorCombo->setBounds (margin + 2 * (colW + gap), margin + 20, colW, 52);
-        transPrideToggle.setBounds (margin, margin + 90, colW, 34);
-        bitCrunchToggle.setBounds (margin + colW + gap, margin + 90, colW, 34);
-        savePresetBtn.setBounds (margin, margin + 140, colW, 34);
-        loadPresetBtn.setBounds (margin + colW + gap, margin + 140, colW, 34);
+        transPrideToggle.setBounds (margin, margin + 90, 140, 34);
+        bitCrunchToggle.setBounds (margin + 150, margin + 90, 140, 34);
+        savePresetBtn.setBounds (margin, margin + 140, 140, 34);
+        loadPresetBtn.setBounds (margin + 150, margin + 140, 140, 34);
         (void) gap;
         versionLabel.setBounds (margin, margin + 190, colW, 16);
     }
@@ -566,7 +578,7 @@ void Super606AudioProcessorEditor::timerCallback()
     {
         if (--gestureHoldMs <= 0)
         {
-            gestureLcd.setLines ({ "" });
+            gestureLcd.setLines ({ "S-606 / READY" });
             gestureLcd.repaint();
         }
     }
@@ -740,13 +752,16 @@ void Super606AudioProcessorEditor::hideGestureSoon()
 
 int Super606AudioProcessorEditor::bpm() const
 {
-    return (int) p.apvts.getParameter ("seq_bpm")->getValue();
+    auto* par = dynamic_cast<juce::AudioParameterFloat*> (p.apvts.getParameter ("seq_bpm"));
+    return par != nullptr ? (int) par->convertFrom0to1 (p.apvts.getParameter ("seq_bpm")->getValue()) : 0;
 }
 
 void Super606AudioProcessorEditor::setBpm (const juce::String& text)
 {
-    const double v = text.getDoubleValue();
-    p.apvts.getParameter ("seq_bpm")->setValueNotifyingHost (v);
+    auto* par = dynamic_cast<juce::AudioParameterFloat*> (p.apvts.getParameter ("seq_bpm"));
+    if (par == nullptr) return;
+    const double v = juce::jlimit (40.0, 240.0, text.getDoubleValue());
+    par->setValueNotifyingHost (par->convertTo0to1 (v));
     refreshBpm();
 }
 
@@ -940,6 +955,58 @@ void Super606AudioProcessorEditor::auditLayoutRules()
     std::cout << (ok ? "LAYOUT PASS" : "LAYOUT FAIL") << "\n";
 }
 
+
+void Super606AudioProcessorEditor::auditAlign()
+{
+    bool ok = true;
+    for (int v = 0; v < 8; ++v)
+    {
+        const int stripC = mixerStripLabels[v].getBounds().getCentreX();
+        const int panC = mixerPanDials[v].getBounds().getCentreX();
+        const int faderLane = mixerFaders[v].getBounds().getX() + (int)(mixerFaders[v].getWidth()*0.62f);
+        const int msC = (mixerMuteBtns[v].getBounds().getCentreX() + mixerSoloBtns[v].getBounds().getCentreX())/2;
+        if (std::abs(stripC-panC)>2 || std::abs(stripC-faderLane)>2 || std::abs(stripC-msC)>2)
+        { std::cout<<"ALIGN FAIL strip "<<v<<" strip="<<stripC<<" pan="<<panC<<" lane="<<faderLane<<" ms="<<msC<<"\n"; ok=false; }
+    }
+    for (int v = 0; v < 8; ++v)
+    {
+        const int tc = fxMatrixToggles[0][v].getBounds().getCentreX();
+        const int lc = fxColLabels[v].getBounds().getCentreX();
+        if (std::abs(tc-lc)>2) { std::cout<<"ALIGN FAIL fx col "<<v<<" toggle="<<tc<<" label="<<lc<<"\n"; ok=false; }
+    }
+    std::cout<<(ok?"ALIGN PASS":"ALIGN FAIL")<<"\n";
+}
+void Super606AudioProcessorEditor::auditUnique()
+{
+    struct C { int x,y; const char* n; };
+    std::vector<C> cs;
+    auto add=[&](juce::Slider* s,const char* n){ cs.push_back({s->getBounds().getCentreX(),s->getBounds().getCentreY(),n}); };
+    add(&kickTransientSlider,"kickT"); add(&kickDecaySlider,"kickD"); add(&kickTuneSlider,"kickTu"); add(&kickHeatSlider,"kickH"); add(&kickPanSlider,"kickP");
+    add(&snareDecaySlider,"snD"); add(&snarePitchSlider,"snP"); add(&snareSnappySlider,"snSn"); add(&snareColorSlider,"snC"); add(&panSnSlider,"panSn");
+    add(&clapDecaySlider,"clD"); add(&clapPitchSlider,"clP"); add(&clapNoiseSlider,"clN"); add(&panClSlider,"panCl");
+    bool ok=true;
+    for (size_t i=0;i<cs.size();++i) for (size_t j=i+1;j<cs.size();++j)
+        if (cs[i].x==cs[j].x && cs[i].y==cs[j].y) { std::cout<<"UNIQUE FAIL "<<cs[i].n<<" == "<<cs[j].n<<"\n"; ok=false; }
+    std::cout<<(ok?"UNIQUE PASS":"UNIQUE FAIL")<<"\n";
+}
+void Super606AudioProcessorEditor::auditSize()
+{
+    bool ok=true;
+    auto chk=[&](juce::Component* c){ if (c->getWidth()>140) { std::cout<<"SIZE FAIL "<<c->getName()<<" w="<<c->getWidth()<<"\n"; ok=false; } };
+    chk(&transPrideToggle); chk(&bitCrunchToggle); chk(&savePresetBtn); chk(&loadPresetBtn);
+    chk(&delayPingPongToggle); chk(&reverbHallToggle);
+    std::cout<<(ok?"SIZE PASS":"SIZE FAIL")<<"\n";
+}
+void Super606AudioProcessorEditor::auditValue()
+{
+    bool ok=true;
+    auto rt=[&](const char* id, juce::Slider& s, float test){ auto* par=dynamic_cast<juce::AudioParameterFloat*>(p.apvts.getParameter(id)); if(par==nullptr){ok=false;return;} par->setValueNotifyingHost(par->convertTo0to1(test)); if (std::abs(s.getValue()-test)>0.02f){std::cout<<"VALUE FAIL "<<id<<" slider="<<s.getValue()<<" want="<<test<<"\n";ok=false;} };
+    rt("kick_decay", kickDecaySlider, 0.3f);
+    rt("vol_bd", mixerFaders[0], 0.5f);
+    rt("seq_bpm", tempoSlider, 120.0f);
+    std::cout<<(ok?"VALUE PASS":"VALUE FAIL")<<"\n";
+}
+
 void Super606AudioProcessorEditor::runSnapshots()
 {
     for (int pg = 0; pg < 6; ++pg)
@@ -952,12 +1019,23 @@ void Super606AudioProcessorEditor::runSnapshots()
         if (fos.openedOk()) png.writeImageToStream (img, fos);
     }
     setPage (0);
+    juce::Image sheet (juce::Image::RGB, 3 * 1200, 2 * 560, true);
+    juce::Graphics sg (sheet);
+    sg.fillAll (juce::Colours::black);
+    for (int pg = 0; pg < 6; ++pg)
+    {
+        auto img = juce::ImageFileFormat::loadFrom ("/home/Atlin/snaps/s606_c1_page" + juce::String (pg) + ".png");
+        if (img.isValid()) sg.drawImageAt (img, (pg % 3) * 1200, (pg / 3) * 560);
+    }
+    juce::PNGImageFormat png;
+    juce::FileOutputStream cfos (juce::File ("/home/Atlin/snaps/s606_contact_2x3.png"));
+    if (cfos.openedOk()) png.writeImageToStream (sheet, cfos);
 }
 void Super606AudioProcessorEditor::runAllAudits()
 {
     auditBounds(); auditOverlap(); auditContainment(); auditEarOpening();
     auditFocus(); auditAttachments(); auditRepaint(); auditStepGrid();
-    auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules();
+    auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules(); auditAlign(); auditUnique(); auditSize(); auditValue();
     std::cerr << "AUDITS DONE\n";
 }
 #endif

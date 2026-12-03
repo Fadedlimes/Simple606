@@ -152,6 +152,7 @@ private:
     juce::TextButton tabButtons[6];
     S116::LcdText gestureLcd;
     BpmLcd bpmLcd;
+    juce::Label bpmCaption;
     std::unique_ptr<S116::LabelledCombo> chassisCombo;
 
     // gesture LCD hold
@@ -159,10 +160,13 @@ private:
 
     // DRUMS
     std::vector<juce::Label> sectionHeaders;
-    juce::Slider kickTransientSlider, kickDecaySlider, kickTuneSlider, kickHeatSlider;
-    juce::Label kickTransientLabel, kickDecayLabel, kickTuneLabel, kickHeatLabel;
+    std::unique_ptr<S116::SectionPanel> bdPanel, snPanel, clPanel, hhPanel, cyPanel, ltPanel, htPanel;
+    std::unique_ptr<S116::SectionPanel> matrixPanel, odPanel, dlyPanel, revPanel, fltPanel;
+    juce::Slider kickTransientSlider, kickDecaySlider, kickTuneSlider, kickHeatSlider, kickPanSlider;
+    juce::Label kickTransientLabel, kickDecayLabel, kickTuneLabel, kickHeatLabel, kickPanLabel;
     juce::TextButton kick608Toggle;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> kickTransientAtt, kickDecayAtt, kickTuneAtt, kickHeatAtt;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> kickPanAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> kick608Att;
     juce::Slider snareDecaySlider, snarePitchSlider, snareSnappySlider, snareColorSlider, panSnSlider;
     juce::Label snareDecayLabel, snarePitchLabel, snareSnappyLabel, snareColorLabel, panSnLabel;
@@ -293,6 +297,10 @@ public:
     void auditUnstyled();
     void auditTextFormats();
     void auditLayoutRules();
+    void auditAlign();
+    void auditUnique();
+    void auditSize();
+    void auditValue();
     void runSnapshots();
     void runAllAudits();
 #endif
