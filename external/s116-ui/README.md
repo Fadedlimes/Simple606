@@ -1,4 +1,4 @@
-# S-116 UI Kit v1.7.0
+# S-116 UI Kit v1.7.1
 
 Reusable JUCE UI kit extracted from Simple116. Skeuomorphic hardware-rack look: dark matte chassis, machined knobs, ledge buttons with LED strips, dropdowns, LED readouts, LCD displays and vertical faders. Five chassis themes (Graphite, JP-8000 Blue, Classic Silver, SH-101 Red and the fixed Metaphysical Black), a user-selectable LED colour and an independent scope colour.
 
@@ -98,6 +98,7 @@ Wire three user settings to your plugin state: chassis theme (`skin().setTheme`)
 
 ## Changelog
 
+- 1.7.1: LED strip now sits in a 2 px recessed dark bezel (v1.7.0 override audit: strip/lens vs bezel lowest 5.38:1, all colours, all chassis; face-only ratios failed for red/yellow/orange/pink on mid/light chassis). `PadButton` polish: per-panel face solver (face/panel 1.71 to 3.84, all >=1.5), 13 px key hints and 16 px captions (text 5.47 to 16.25, all >=4.5), idle/hover/pressed/lit states, recessed rim, scales to any rectangle. `--pad` now writes 12 PNGs (4 chassis x 3 LED colours); `--leds` adds the surroundings audit.
 - 1.7.0: opt-in per-component LED colour (`s116LedOverride` on step toggles / ledge buttons / pads: overrides only the lit lens or strip; off state and boundary ring unchanged) and `S116::PadButton` (opt-in `s116Pad`: rubber pad, caption + key hint, lit edge on trigger). New `--leds` (contrast table + PNG) and `--pad` (PNG) previews. No existing control changes; the four legacy themes and all existing opt-in properties are unchanged.
 - 1.6.6: docs: Simple303 porting lessons (stale-layout, parent-size, attachment order, two-row bars, CONTAIN-LOCAL).
 - 1.5.2: docs-only Simple106 porting lessons (fixed-size layout/window derivation, multi-instance themes, gesture-driven header LCD, variant E legibility, voice readouts, focus audit, debug-audit build flag). No code changes.

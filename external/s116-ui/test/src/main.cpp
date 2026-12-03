@@ -339,6 +339,96 @@ static bool auditLedOverrideContrast (bool verbose)
     return ok;
 }
 
+// v1.7.1: the lit strip and lens vs the pixels directly around them. The strip
+// sits in a 2 px dark bezel (v1.7.1) and the lens in its black bezel, so the
+// "around" colour is the bezel; the strip/face ratio is printed as ADVISORY to
+// show why the bezel was needed (face colours alone fail on mid/light chassis).
+static bool auditLedSurroundingsContrast (bool verbose)
+{
+    struct ThemeEntry { S116::ThemeId id; const char* name; };
+    const ThemeEntry themes[] = {
+        { S116::ThemeId::GraphiteRed, "Graphite" },
+        { S116::ThemeId::JP8000Blue, "JP-8000 Blue" },
+        { S116::ThemeId::ClassicSilver, "Classic Silver" },
+        { S116::ThemeId::SH101Red, "SH-101 Red" }
+    };
+    struct Col { const char* name; juce::Colour colour; };
+    const Col cols[] = {
+        { "Mute red", juce::Colour (0xffef4444) }, { "Solo yellow", juce::Colour (0xffeab308) },
+        { "Transport go", juce::Colour (0xff22c55e) }, { "Accent orange", juce::Colour (0xfff97316) },
+        { "Pride pink", juce::Colour (0xffff2a85) }, { "Default LED red", juce::Colour (0xffff3047) }
+    };
+    const juce::Colour bezel (0xff060607);              // the 2 px around the strip / lens
+    bool ok = true;
+    double lowest = 99.0;
+    for (const auto& te : themes)
+    {
+        auto t = S116::Theme::make (te.id);
+        for (const auto& c : cols)
+        {
+            const double rAround = contrastRatio (c.colour, bezel);   // strip & lens
+            const double rFace   = contrastRatio (c.colour, t.btnTop); // advisory
+            lowest = juce::jmin (lowest, rAround);
+            const bool pass = rAround >= 3.0;
+            if (verbose)
+                std::cout << "LED-SURROUND " << te.name << " / " << c.name
+                          << ": strip/lens vs bezel " << juce::String (rAround, 2)
+                          << " " << (pass ? "PASS" : "FAIL") << " (min 3.00:1)"
+                          << "  [strip vs face " << juce::String (rFace, 2) << " advisory]"
+                          << std::endl;
+            ok = ok && pass;
+        }
+    }
+    if (verbose)
+        std::cout << "LED-SURROUND LOWEST strip/lens vs bezel = " << juce::String (lowest, 2)
+                  << ":1 (all colours, all chassis)" << std::endl;
+    return ok;
+}
+
+// v1.7.1 pad contrast: face vs panel >= 1.5:1 (per-panel solver) and
+// caption / key hint / lit caption vs the face >= 4.5:1, all four chassis.
+static bool auditPadContrast (bool verbose)
+{
+    struct ThemeEntry { S116::ThemeId id; const char* name; };
+    const ThemeEntry themes[] = {
+        { S116::ThemeId::GraphiteRed, "Graphite" },
+        { S116::ThemeId::JP8000Blue, "JP-8000 Blue" },
+        { S116::ThemeId::ClassicSilver, "Classic Silver" },
+        { S116::ThemeId::SH101Red, "SH-101 Red" }
+    };
+    bool ok = true;
+    for (const auto& te : themes)
+    {
+        auto t = S116::Theme::make (te.id);
+        const auto panel = t.panelTop.interpolatedWith (t.panelBottom, 0.5f);
+        const bool lightPanel = panel.getPerceivedBrightness() > 0.45f;
+        auto adjust = [&] (juce::Colour c)
+        {
+            auto okNow = [&] { return S116::contrastRatioOf (c, panel) >= 1.5f
+                                    && S116::contrastRatioOf (S116::readableTextColour (c), c) >= 4.5f; };
+            if (okNow()) return c;
+            for (int i = 0; i < 24; ++i)
+            {
+                c = lightPanel ? c.interpolatedWith (juce::Colours::black, 0.15f)
+                               : c.interpolatedWith (juce::Colours::white, 0.15f);
+                if (okNow()) break;
+            }
+            return c;
+        };
+        const auto mid = adjust (t.capA).interpolatedWith (adjust (t.capB), 0.5f);
+        const auto ink = S116::readableTextColour (mid);
+        const double rFace = S116::contrastRatioOf (mid, panel);
+        const double rText = S116::contrastRatioOf (ink, mid);
+        const bool pass = rFace >= 1.5 && rText >= 4.5;
+        if (verbose)
+            std::cout << "PAD CONTRAST " << te.name << ": face/panel " << juce::String (rFace, 2)
+                      << " caption/keyhint/lit " << juce::String (rText, 2) << " "
+                      << (pass ? "PASS" : "FAIL") << " (face>=1.50, text>=4.50)" << std::endl;
+        ok = ok && pass;
+    }
+    return ok;
+}
+
 static bool auditCompactTextWidths (bool verbose)
 {
     struct Entry { const char* text; int width; };
@@ -1169,13 +1259,15 @@ public:
             pads[(size_t) i].setName (juce::String (names[i]) + " PAD");
             addAndMakeVisible (pads[(size_t) i]);
         }
-        pads[0].setState (juce::Button::buttonDown);   // lit, as during the 120 ms flash
-        setSize (8 * 116 + 40, 180);
+        pads[0].setToggleState (true, juce::dontSendNotification);   // lit (latched)
+        pads[1].setState (juce::Button::buttonDown);                 // pressed + lit
+        pads[2].setPreviewOver (true);                               // hover
+        setSize (8 * 116 + 40, 210);
     }
 
     void resized() override
     {
-        const int padW = 108, padH = 120, gap = 8, x0 = 20, y0 = 30;
+        const int padW = 108, padH = 150, gap = 8, x0 = 20, y0 = 30;
         for (int i = 0; i < 8; ++i)
             pads[(size_t) i].setBounds (x0 + i * (padW + gap), y0, padW, padH);
     }
@@ -1230,27 +1322,46 @@ int main (int argc, char** argv)
         S116::skin().setLedColour (juce::Colour (0xffff3047));
         laf.applyTheme();
         const bool overrideOk = auditLedOverrideContrast (true);
+        const bool surroundOk = auditLedSurroundingsContrast (true);
         LedOverridePreview comp;
         comp.setLookAndFeel (&laf);
         comp.sendLookAndFeelChange();
         saveSnapshot (comp, "s116_leds_preview.png");
-        std::cout << (overrideOk ? "LED-OVERRIDE AUDIT PASS" : "LED-OVERRIDE AUDIT FAIL") << std::endl;
+        std::cout << ((overrideOk && surroundOk) ? "LED-OVERRIDE AUDIT PASS" : "LED-OVERRIDE AUDIT FAIL") << std::endl;
         S116::skin().clearResources();
-        return overrideOk ? 0 : 1;
+        return (overrideOk && surroundOk) ? 0 : 1;
     }
 
     if (padPreview)
     {
-        S116::skin().setTheme (ThemeId::ClassicSilver);
-        S116::skin().setLedColour (juce::Colour (0xffff3047));
-        laf.applyTheme();
-        PadPreview comp;
-        comp.setLookAndFeel (&laf);
-        comp.sendLookAndFeelChange();
-        saveSnapshot (comp, "s116_pad_preview.png");
-        std::cout << "PAD PREVIEW PASS" << std::endl;
+        struct Ch { S116::ThemeId id; const char* name; };
+        const Ch chs[] = {
+            { S116::ThemeId::GraphiteRed, "graphite" },
+            { S116::ThemeId::JP8000Blue, "jp8000blue" },
+            { S116::ThemeId::ClassicSilver, "classicsilver" },
+            { S116::ThemeId::SH101Red, "sh101red" }
+        };
+        struct Led { juce::Colour colour; const char* name; };
+        const Led leds[] = {
+            { juce::Colour (0xffff3047), "red" },
+            { juce::Colour (0xff39ff14), "green" },
+            { juce::Colour (0xff00f5d4), "cyan" }
+        };
+        for (const auto& ch : chs)
+            for (const auto& le : leds)
+            {
+                S116::skin().setTheme (ch.id);
+                S116::skin().setLedColour (le.colour);
+                laf.applyTheme();
+                PadPreview comp;
+                comp.setLookAndFeel (&laf);
+                comp.sendLookAndFeelChange();
+                saveSnapshot (comp, "s116_pad_" + juce::String (ch.name) + "_" + le.name + "_968x210.png");
+            }
+        const bool padOk = auditPadContrast (true);
+        std::cout << (padOk ? "PAD PREVIEW PASS" : "PAD PREVIEW FAIL") << std::endl;
         S116::skin().clearResources();
-        return 0;
+        return padOk ? 0 : 1;
     }
 
     if (typePreview)

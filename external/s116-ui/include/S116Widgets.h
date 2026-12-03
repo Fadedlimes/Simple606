@@ -708,34 +708,80 @@ namespace S116
         void setKeyHint (const juce::String& s) { keyHint = s; repaint(); }
         const juce::String& getCaption() const noexcept { return caption; }
         const juce::String& getKeyHint() const noexcept { return keyHint; }
+        void setPreviewOver (bool o) { previewOver = o; repaint(); }
 
         void paint (juce::Graphics& g) override
         {
             const auto& t = skin().theme();
-            const bool lit = isDown() || getToggleState();
+            const bool down = isDown();
+            const bool lit  = down || getToggleState();
+            const bool over = previewOver || isOver();
             const juce::Colour onCol = ledOverrideColour (*this, t.ledOn);
+            const juce::Colour black (0xff060607);
 
             auto body = getLocalBounds().toFloat().reduced (3.0f, 3.0f);
+            if (down) body.translate (0.0f, 2.0f);
             if (body.getWidth() < 16.0f || body.getHeight() < 16.0f) return;
             const float rad = 8.0f;
 
+            // panel-relative outer edge: visible separation on every chassis
+            const auto panel = t.panelTop.interpolatedWith (t.panelBottom, 0.5f);
+            const bool lightPanel = panel.getPerceivedBrightness() > 0.45f;
+            const juce::Colour edge = lightPanel ? juce::Colour (0xff14171a) : juce::Colours::white;
+
+            // v1.7.1: per-panel face solver - keep the theme hue but darken (light
+            // panel) or lighten (dark panel) until the face clears 1.5:1 vs the panel.
+            auto adjustFace = [&] (juce::Colour c)
+            {
+                auto okNow = [&] { return contrastRatioOf (c, panel) >= 1.5f
+                                        && contrastRatioOf (readableTextColour (c), c) >= 4.5f; };
+                if (okNow()) return c;
+                for (int i = 0; i < 24; ++i)
+                {
+                    c = lightPanel ? c.interpolatedWith (juce::Colours::black, 0.15f)
+                                   : c.interpolatedWith (juce::Colours::white, 0.15f);
+                    if (okNow()) break;
+                }
+                return c;
+            };
+            const auto capA = adjustFace (t.capA);
+            const auto capB = adjustFace (t.capB);
+
+            // drop shadow + recessed rim
             g.setColour (juce::Colours::black.withAlpha (0.55f));
             g.fillRoundedRectangle (body.translated (0.0f, 3.0f), rad);
+            g.setColour (juce::Colour (0xff0a0b0d));
+            g.fillRoundedRectangle (body.expanded (2.0f), rad + 2.0f);
+            g.setColour (edge);
+            g.drawRoundedRectangle (body.expanded (2.0f).withTrimmedLeft (1.0f).withTrimmedTop (1.0f), rad + 1.0f, 1.0f);
 
-            g.setGradientFill (juce::ColourGradient::vertical (t.capA, body.getY(), t.capB, body.getBottom()));
+            // rubber face (theme cap gradient, per-panel adjusted)
+            g.setGradientFill (juce::ColourGradient::vertical (capA, body.getY(), capB, body.getBottom()));
             g.fillRoundedRectangle (body, rad);
 
             {
                 juce::Graphics::ScopedSaveState ss (g);
                 juce::Path bp; bp.addRoundedRectangle (body, rad);
                 g.reduceClipRegion (bp);
-                g.setColour (juce::Colours::white.withAlpha (0.18f));
+                g.setColour (juce::Colours::white.withAlpha (0.20f));      // top highlight
                 g.fillRect (body.getX(), body.getY(), body.getWidth(), 2.0f);
-                g.setGradientFill (juce::ColourGradient::vertical (
-                    juce::Colours::transparentBlack, body.getBottom() - 10.0f,
-                    juce::Colours::black.withAlpha (0.35f), body.getBottom()));
+                g.setGradientFill (juce::ColourGradient::vertical (        // clear bottom shade
+                    juce::Colours::transparentBlack, body.getBottom() - 14.0f,
+                    juce::Colours::black.withAlpha (0.40f), body.getBottom()));
                 g.fillRect (body);
-                if (lit) { g.setColour (onCol.withAlpha (0.18f)); g.fillRect (body); }
+                if (over)
+                {
+                    g.setColour (juce::Colours::white.withAlpha (0.06f));
+                    g.fillRect (body);
+                }
+                if (down)
+                {
+                    g.setColour (black.withAlpha (0.20f)); g.fillRect (body);
+                    g.setGradientFill (juce::ColourGradient::vertical (black.withAlpha (0.6f), body.getY(),
+                                                                       juce::Colours::transparentBlack, body.getY() + 6.0f));
+                    g.fillRect (body);
+                }
+                if (lit) { g.setColour (onCol.withAlpha (0.16f)); g.fillRect (body); }
             }
 
             g.setColour (juce::Colour (0xff0a0b0d));
@@ -749,21 +795,21 @@ namespace S116
                 g.drawRoundedRectangle (body.withTrimmedLeft (1.0f).withTrimmedTop (1.0f), rad, 2.0f);
             }
 
-            const auto mid = t.capA.interpolatedWith (t.capB, 0.5f);
-            const bool lightBody = mid.getPerceivedBrightness() > 0.55f;
-            const auto ink = lightBody ? juce::Colour (0xff14171a) : juce::Colours::white;
-
-            auto textArea = body.reduced (6.0f, 4.0f);
+            // caption (16) + key hint (13), auto-contrast on the pad face
+            const auto mid = capA.interpolatedWith (capB, 0.5f);
+            const auto ink = readableTextColour (mid);
+            auto textArea = body.reduced (7.0f, 5.0f);
             auto capRect = textArea.removeFromTop (textArea.getHeight() * (2.0f / 3.0f));
             g.setFont (skin().ui (16.0f, 0.08f));
             g.setColour (ink);
             g.drawText (caption, capRect, juce::Justification::centred, false);
-            g.setFont (skin().ui (12.0f, 0.10f));
-            g.setColour (ink.withAlpha (0.75f));
+            g.setFont (skin().ui (13.0f, 0.10f));
+            g.setColour (ink);
             g.drawText (keyHint, textArea, juce::Justification::centred, false);
         }
 
     private:
         juce::String caption, keyHint;
+        bool previewOver = false;
     };
 }

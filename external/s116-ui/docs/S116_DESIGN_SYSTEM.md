@@ -1,4 +1,4 @@
-# S-116 Design System (JUCE) v1.7.0
+# S-116 Design System (JUCE) v1.7.1
 
 A skeuomorphic hardware-rack look for JUCE plugins: dark matte chassis, machined knobs, ledge buttons with LED strips, LCD dropdowns, red LED readouts. First used in the Simple116 synth. This document lets an LLM agent apply the same look to another plugin without rediscovering the details.
 
@@ -15,6 +15,8 @@ A skeuomorphic hardware-rack look for JUCE plugins: dark matte chassis, machined
 **Changes in v1.6.1:** step-toggle polish from the first `--steps` screenshot. (a) preview widened to 1244 px so all 16 columns fit, with an explicit column-16 centre/fit audit; (b) off-state boundary is a 1 px outline chosen by panel brightness (near-black `14171a` on light panels, white on dark) audited ≥ 3:1 vs the panel in all 4 chassis × 6 LED (measured 6.68:1 to 14.77:1); (c) subtle inner lens glow added to the on state (on/off contrast unchanged, 4.60:1 to 9.77:1); (d) preview row labels at 14 px. No API change.
 
 **Changes in v1.6.2:** `getComboBoxFont` now honours an opt-in `s116Size` property on the ComboBox (default 13, unchanged look). Set `combo.getProperties().set("s116Size", 14.0f)` for 14 px combo text; no subclass needed. No other change.
+
+**Changes in v1.7.1:** LED strip recessed in a 2 px dark bezel (strip/lens vs bezel 5.38:1 minimum, all colours/chassis); `PadButton` per-panel face solver (face/panel 1.71 to 3.84), 13 px key hints / 16 px captions (text 5.47 to 16.25), idle/hover/pressed/lit states, recessed rim, any-rectangle scaling.
 
 **Changes in v1.7:** (a) opt-in per-component LED colour: set `"s116LedOverride"` (int64 ARGB) on a step toggle, ledge button or pad to override **only** the lit lens / strip colour; the unlit `ledOff` state and the off-state boundary ring are unchanged, so the on/off and boundary/panel contrast gates still hold (measured on/off 4.46:1 to 8.74:1, boundary/panel 6.68:1 to 14.77:1, all four chassis). (b) `S116::PadButton` (opt-in `"s116Pad"`): a large rubber pad with a lit LED edge on trigger, a caption and a separate key-hint line; it is a momentary `TextButton`, so host `onClick` / `setState` trigger semantics are unchanged. Previews: `s116_ui_test --leds` (table + PNG) and `--pad` (PNG). No existing control changes.
 

@@ -424,6 +424,12 @@ public:
         const juce::Rectangle<float> led (face.getX() + ledInset, face.getY() + ledTop,
                                           face.getWidth() - ledInset * 2.0f, 3.0f);
         const juce::Colour onCol = S116::ledOverrideColour (b, t.ledOn);
+        // v1.7.1: recessed dark bezel (the lens already has one). The 2 px directly
+        // above/below the strip is this bezel, so the lit strip clears 3:1 against
+        // its surroundings on every chassis (face colours alone fail for red/yellow/
+        // orange/pink on the mid and light chassis).
+        g.setColour (black);
+        g.fillRoundedRectangle (led.expanded (2.0f), 3.5f);
         if (on)
         {
             g.setColour (onCol.withAlpha (0.12f)); g.fillRoundedRectangle (led.expanded (5.0f, 4.0f), 4.0f);
