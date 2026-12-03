@@ -1,0 +1,132 @@
+--- a/include/S116Theme.h
++++ b/include/S116Theme.h
+@@ -1,10 +1,10 @@
+ #pragma once
+ // ============================================================================
+-//  S116Theme.h  (NEW FILE)
+-//  Colour tokens for the four chassis variants in the "S-116 Skeuomorphic GUI
+-//  Overhaul" design, plus metrics shared by LookAndFeel + widgets.
+-//  All values are lifted 1:1 from the design's CSS (Main*.dc.html).
+-//  Design canvas = 1920 x 1500 "design pixels".
++//  S116Theme.h   S-116 UI kit
++//  Colour tokens for the four chassis variants (Graphite, JP-8000 Blue, Classic
++//  Silver, SH-101 Red) plus metrics shared by the LookAndFeel and the widgets.
++//  Sizes are "design pixels": the editor lays out on a fixed canvas (Simple116 uses
++//  1920 x 1500) and scales it to the window with Component::setTransform.
+ // ============================================================================
+ #include <juce_gui_basics/juce_gui_basics.h>
+ 
+@@ -64,7 +64,7 @@
+         // dropdowns ("sel")
+         juce::Colour selTop, selBottom, selOutline, selText, selArrow;
+ 
+-        // LED / LCD family (identical in all themes)
++        // LED / LCD family (defaults are red; applyLed() re-derives them from the user's LED colour)
+         juce::Colour ledText      { 0xffff5a66 };   // LCD text
+         juce::Colour ledReadout   { 0xffff6b76 };   // value plates under knobs
+         juce::Colour ledOn        { 0xffff3047 };   // button LED lit
+         juce::Colour ledOff       { 0xff3a0d12 };   // button LED unlit
+--- a/include/SkinManager.h
++++ b/include/SkinManager.h
+@@ -1,11 +1,11 @@
+ #pragma once
+ // ============================================================================
+-//  SkinManager.h  (REPLACES your existing SkinManager.h)
++//  SkinManager.h   S-116 UI kit
+ //
+-//  Provides the new S116::SkinManager (theme, typefaces, cached knob art) and
+-//  a backward-compatible global ::SkinManager so existing callers keep working.
+-//  Public methods other code still calls are forwarded to the new
+-//  implementation where a mapping exists.
++//  S116::SkinManager (singleton, ChangeBroadcaster): current chassis theme, LED base
++//  colour (setLedColour / refreshLed), typefaces (setTypefaces, ui, mono) and the
++//  cached knob art (getKnobBase). Listeners (SkinnedComponent, your editor) are told
++//  when the theme or the LED colour changes.
+ // ============================================================================
+ #include "S116Theme.h"
+ #include <map>
+--- a/include/SilverLookAndFeel.h
++++ b/include/SilverLookAndFeel.h
+@@ -1,19 +1,28 @@
+ #pragma once
+ // ============================================================================
+-//  SilverLookAndFeel.h  (REPLACES your existing file; class name kept so
+-//  `setLookAndFeel (&laf)` call sites keep working)
++//  SilverLookAndFeel.h   S-116 UI kit
+ //
+ //  Draws: rotary knobs (cached body + live pointer), ledge/LED buttons,
+-//  LCD-style dropdowns, LED value-readout labels, popup menus.
++//  dropdowns, LED value-readout labels, label styles, popup menus.
+ //
+ //  Per-component switches (set via component.getProperties()):
+-//    Slider  "morph" (bool)   -> 5-stop waveform knob with glyph ring
+-//    Slider  "halo"  (int)    -> halo px around body (11 default, 34 in glyph rows)
+-//    Label   "readout" (bool) -> draw as red LED value plate
+-//    Label   "big"     (bool) -> larger readout (aux knobs)
++//    Slider  "body" (int)       -> knob body diameter (42 / 52 / 60 / 76)
++//    Slider  "halo"  (int)      -> halo px around body (11 default, 34 in glyph rows)
++//    Slider  "morph" (bool)     -> 5-stop waveform knob with glyph ring
++//    Slider  "readoutW/H" (int) -> readout plate size; "bigReadout" (bool) for Aux knobs
++//    Slider  "readoutRight" (bool) -> readout to the right of the knob (compact header use)
++//    Label   "readout" (bool)   -> draw as LED value plate (set automatically on slider text boxes)
++//    Label   "style" ("caption" / "field" / "sub"), "captionSize" (float)
++//
++//  Dropdowns: by default the juce::LookAndFeel_V4 combo box is drawn with the
++//  theme's colours (as used in Simple116). Define S116_LCD_COMBO=1 before including
++//  this header (or via CMake) to draw the design's LCD plate with a red arrow instead.
+ // ============================================================================
+ #include "SkinManager.h"
+-#include <set>
++
++#ifndef S116_LCD_COMBO
++ #define S116_LCD_COMBO 0
++#endif
+ 
+ class SilverLookAndFeel : public juce::LookAndFeel_V4
+ {
+@@ -184,8 +193,9 @@
+     // -------------------------------------------------------------- dropdowns
+     void drawComboBox (juce::Graphics& g, int w, int h, bool down, int, int, int, int, juce::ComboBox& box) override
+     {
++       #if ! S116_LCD_COMBO
+         juce::LookAndFeel_V4::drawComboBox (g, w, h, down, 0, 0, 0, 0, box);
+-        return;
++       #else
+         const auto& t = S116::skin().theme();
+         const juce::Rectangle<float> r (0.0f, 0.0f, (float) w, (float) h);
+         const float alpha = box.isEnabled() ? 1.0f : 0.5f;
+@@ -203,6 +213,7 @@
+         arrow.addTriangle ((float) w - 19.0f, 13.0f, (float) w - 11.0f, 13.0f, (float) w - 15.0f, 19.0f);
+         g.setColour (t.selArrow.withMultipliedAlpha (alpha));
+         g.fillPath (arrow);
++       #endif
+     }
+ 
+     juce::Font getComboBoxFont (juce::ComboBox&) override { return S116::skin().mono (13.0f); }
+--- a/include/S116Widgets.h
++++ b/include/S116Widgets.h
+@@ -1,6 +1,6 @@
+ #pragma once
+ // ============================================================================
+-//  S116Widgets.h  (NEW FILE)
++//  S116Widgets.h   S-116 UI kit
+ //  Skinned building blocks. Static artwork (panels, chassis, LCD plates, CRT
+ //  bezel) is rasterised once into a 2x Image and re-used; only dynamic content
+ //  (LCD text, graphs, scope trace) is painted live.
+@@ -415,7 +415,6 @@
+         juce::String l { "S-116 CRT // RED" }, r { "ZOOM 1.00x" };
+         juce::Colour phosphor { 0xffff3a4c };
+     };
+-;
+ 
+     // ------------------------------------------------------------------------
+     //  Controls
+@@ -472,7 +471,7 @@
+             choiceParam = dynamic_cast<juce::AudioParameterChoice*> (apvts.getParameter (paramID));
+             if (choiceParam != nullptr)
+             {
+-                slider.setRange (0.0, 3.0, 1.0);
++                slider.setRange (0.0, (double) juce::jmax (1, choiceParam->choices.size() - 1), 1.0);
+                 slider.setNumDecimalPlacesToDisplay (0);
+                 slider.setValue ((double) choiceParam->getIndex(), juce::dontSendNotification);
+                 slider.onValueChange = [this, &apvts, paramID] {

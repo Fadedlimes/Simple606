@@ -12,6 +12,9 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
+# S-116 UI kit (vendored, header-only INTERFACE library) - see external/s116-ui
+add_subdirectory(external/s116-ui ${CMAKE_BINARY_DIR}/s116_ui)
+
 juce_add_plugin(Simple606
     COMPANY_NAME "OpenSource"
     IS_SYNTH TRUE
@@ -44,7 +47,9 @@ target_compile_definitions(Simple606
 
 target_link_libraries(Simple606
     PRIVATE
+        s116_ui
         juce::juce_audio_utils
-        juce::juce_recommended_config_flags
-        juce::juce_recommended_warning_flags
-    )
+        juce::juce_audio_processors
+        juce::juce_gui_basics
+        juce::juce_gui_extra
+)
