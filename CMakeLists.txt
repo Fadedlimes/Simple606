@@ -1,14 +1,14 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.22)
+
 project(Simple606 VERSION 1.0.0 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 include(FetchContent)
 FetchContent_Declare(
     JUCE
     GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-    GIT_TAG        8.0.4
+    GIT_TAG        8.0.6
 )
 FetchContent_MakeAvailable(JUCE)
 
@@ -52,4 +52,5 @@ target_link_libraries(Simple606
         juce::juce_audio_processors
         juce::juce_gui_basics
         juce::juce_gui_extra
+        juce::juce_recommended_warning_flags
 )
