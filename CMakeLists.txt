@@ -43,7 +43,13 @@ target_compile_definitions(Simple606
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_MODAL_LOOPS_PERMITTED=1
 )
+
+option(S606_ENABLE_DEBUG_AUDIT "Enable debug/audit code (default OFF)" OFF)
+if(S606_ENABLE_DEBUG_AUDIT)
+    target_compile_definitions(Simple606 PRIVATE S606_ENABLE_DEBUG_AUDIT=1)
+endif()
 
 target_link_libraries(Simple606
     PRIVATE
