@@ -810,14 +810,86 @@ void Super606AudioProcessorEditor::loadPreset()
 #if S606_ENABLE_DEBUG_AUDIT
 void Super606AudioProcessorEditor::auditBounds()
 {
-    for (auto* page : pages)
-        for (int i = 0; i < page->getNumChildComponents(); ++i)
+    std::function<void (juce::Component*, const juce::String&)> rec =
+        [&] (juce::Component* parent, const juce::String& label)
+    {
+        for (int i = 0; i < parent->getNumChildComponents(); ++i)
         {
-            auto* c = page->getChildComponent (i);
-            if (! page->getLocalBounds().contains (c->getBounds()))
-                std::cerr << "FAIL bounds " << c->getName() << " " << c->getBounds().toString() << "\n";
+            auto* c = parent->getChildComponent (i);
+            if (! parent->getLocalBounds().contains (c->getBounds()))
+                std::cerr << "FAIL bounds " << label << "/" << c->getName() << " " << c->getBounds().toString() << "\n";
+            rec (c, label + "/" + (c->getName().isNotEmpty() ? c->getName() : juce::String ("?")));
         }
+    };
+    for (auto* page : pages) rec (page, page->getName());
 }
+
+void Super606AudioProcessorEditor::auditZeroSize()
+{
+    bool ok = true;
+    for (int pi = 0; pi < 6; ++pi)
+    {
+        if (pi == 2) continue;
+        std::function<void (juce::Component*, const juce::String&)> rec =
+            [&] (juce::Component* parent, const juce::String& label)
+        {
+            for (int i = 0; i < parent->getNumChildComponents(); ++i)
+            {
+                auto* c = parent->getChildComponent (i);
+                if (c->isShowing() && (c->getWidth() <= 0 || c->getHeight() <= 0))
+                { std::cout << "ZEROSIZE FAIL " << label << "/" << c->getName() << " " << c->getBounds().toString() << "\n"; ok = false; }
+                rec (c, label + "/" + (c->getName().isNotEmpty() ? c->getName() : juce::String ("?")));
+            }
+        };
+        rec (pages[pi], pages[pi]->getName());
+    }
+    std::cout << (ok ? "ZEROSIZE PASS" : "ZEROSIZE FAIL") << "\n";
+}
+
+void Super606AudioProcessorEditor::auditKickPan()
+{
+    const bool ok = kickPanSlider.getWidth() > 0 && kickPanSlider.getHeight() > 0
+                 && kickPanLabel.getWidth() > 0 && kickPanLabel.getText() == "PAN";
+    std::cout << "KICKPAN " << (ok ? "PASS" : "FAIL")
+              << " slider=" << kickPanSlider.getBounds().toString()
+              << " label=" << kickPanLabel.getBounds().toString()
+              << " text=" << kickPanLabel.getText() << "\n";
+}
+
+void Super606AudioProcessorEditor::auditRefRender()
+{
+    auto pageImg = pageDrums.createComponentSnapshot (pageDrums.getLocalBounds());
+    bool ok = true;
+    std::function<void (juce::Component*, const juce::String&, int, int)> rec =
+        [&] (juce::Component* parent, const juce::String& label, int offX, int offY)
+    {
+        for (int i = 0; i < parent->getNumChildComponents(); ++i)
+        {
+            auto* c = parent->getChildComponent (i);
+            const int ax = offX + c->getBounds().getX(), ay = offY + c->getBounds().getY();
+            if (c->isShowing() && c->getWidth() > 0 && c->getHeight() > 0)
+            {
+                auto child = c->createComponentSnapshot (c->getLocalBounds());
+                int match = 0, total = 0;
+                for (int y = 0; y < child.getHeight(); ++y)
+                    for (int x = 0; x < child.getWidth(); ++x)
+                    {
+                        const auto cp = child.getPixelAt (x, y);
+                        const auto pp = pageImg.getPixelAt (ax + x, ay + y);
+                        if (cp.getAlpha() == 0 || cp == pp) ++match;
+                        ++total;
+                    }
+                const float frac = total > 0 ? (float) match / (float) total : 1.0f;
+                if (frac < 0.95f)
+                { std::cout << "REF FAIL " << label << "/" << c->getName() << " match=" << juce::String (frac, 3) << "\n"; ok = false; }
+            }
+            rec (c, label + "/" + (c->getName().isNotEmpty() ? c->getName() : juce::String ("?")), ax, ay);
+        }
+    };
+    rec (&pageDrums, "DRUMS", 0, 0);
+    std::cout << (ok ? "REF PASS" : "REF FAIL") << "\n";
+}
+
 void Super606AudioProcessorEditor::auditOverlap()
 {
     for (auto* page : pages)
@@ -1069,6 +1141,7 @@ void Super606AudioProcessorEditor::runAllAudits()
     auditBounds(); auditOverlap(); auditContainment(); auditEarOpening();
     auditFocus(); auditAttachments(); auditRepaint(); auditStepGrid();
     auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules(); auditAlign(); auditUnique(); auditSize(); auditValue();
+    auditZeroSize(); auditKickPan(); auditRefRender();
     std::cerr << "AUDITS DONE\n";
 }
 #endif

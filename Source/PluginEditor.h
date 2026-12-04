@@ -308,6 +308,9 @@ public:
     void auditSize();
     void auditValue();
     void dumpBounds(const juce::String& path);
+    void auditZeroSize();
+    void auditKickPan();
+    void auditRefRender();
     void runSnapshots();
     void runAllAudits();
 #endif
