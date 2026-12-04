@@ -27,6 +27,18 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     for (int i = 0; i < 6; ++i)
         pages[i]->setName ("PAGE " + juce::String (i));
 
+    bdPanel = std::make_unique<S116::SectionPanel> ("BASS DRUM"); bdPanel->setCompactPadding(true);
+    snPanel = std::make_unique<S116::SectionPanel> ("SNARE"); snPanel->setCompactPadding(true);
+    clPanel = std::make_unique<S116::SectionPanel> ("CLAP"); clPanel->setCompactPadding(true);
+    hhPanel = std::make_unique<S116::SectionPanel> ("HI-HATS"); hhPanel->setCompactPadding(true);
+    cyPanel = std::make_unique<S116::SectionPanel> ("CYMBAL"); cyPanel->setCompactPadding(true);
+    ltPanel = std::make_unique<S116::SectionPanel> ("LOW TOM"); ltPanel->setCompactPadding(true);
+    htPanel = std::make_unique<S116::SectionPanel> ("HIGH TOM"); htPanel->setCompactPadding(true);
+    pageDrums.addAndMakeVisible (*bdPanel); pageDrums.addAndMakeVisible (*snPanel); pageDrums.addAndMakeVisible (*clPanel);
+    pageDrums.addAndMakeVisible (*hhPanel); pageDrums.addAndMakeVisible (*cyPanel); pageDrums.addAndMakeVisible (*ltPanel); pageDrums.addAndMakeVisible (*htPanel);
+    for (auto* pn : { bdPanel.get(), snPanel.get(), clPanel.get(), hhPanel.get(), cyPanel.get(), ltPanel.get(), htPanel.get() })
+        pn->setInterceptsMouseClicks (false, false);
+
     // header
     header.setLogo ("S", "-", "606");
     addAndMakeVisible (header);
@@ -902,6 +914,8 @@ void Super606AudioProcessorEditor::auditOverlap()
             {
                 auto* a = page->getChildComponent (i);
                 auto* b = page->getChildComponent (j);
+                if (dynamic_cast<S116::SectionPanel*> (a) != nullptr || dynamic_cast<S116::SectionPanel*> (b) != nullptr)
+                    continue;
                 if (a->isVisible() && b->isVisible() && a->getBounds().intersects (b->getBounds()))
                     std::cerr << "FAIL overlap " << a->getName() << " vs " << b->getName() << "\n";
             }
