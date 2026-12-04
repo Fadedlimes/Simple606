@@ -67,6 +67,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     setupKnob (pageDrums, kickTuneSlider,      kickTuneLabel,      "TUNE",   kickTuneAtt,      "kick_tune");
     setupKnob (pageDrums, kickHeatSlider,      kickHeatLabel,      "HEAT",   kickHeatAtt,      "kick_heat");
     setupKnob (pageDrums, kickPanSlider,       kickPanLabel,       "PAN",    kickPanAtt,       "pan_bd");
+    setupKnob (pageDrums, kickPanSlider,       kickPanLabel,       "PAN",    kickPanAtt,       "pan_bd");
     setupKnob (pageDrums, snareDecaySlider,    snareDecayLabel,    "DECAY",  snareDecayAtt,    "snare_decay");
     setupKnob (pageDrums, snarePitchSlider,    snarePitchLabel,    "PITCH",  snarePitchAtt,    "snare_pitch");
     setupKnob (pageDrums, snareSnappySlider,   snareSnappyLabel,   "SNAPPY", snareSnappyAtt,   "snare_snappy");
@@ -433,41 +434,44 @@ void Super606AudioProcessorEditor::layoutHeader()
 
 void Super606AudioProcessorEditor::layoutDrums()
 {
-    const int W = getWidth();
-    const int margin = 36;
-    struct K { juce::Slider* s; juce::Label* l; };
-    std::vector<K> row1 = {
-        { &kickTransientSlider, &kickTransientLabel }, { &kickDecaySlider, &kickDecayLabel },
-        { &kickTuneSlider, &kickTuneLabel }, { &kickHeatSlider, &kickHeatLabel },
-        { &snareDecaySlider, &snareDecayLabel }, { &snarePitchSlider, &snarePitchLabel },
-        { &snareSnappySlider, &snareSnappyLabel }, { &snareColorSlider, &snareColorLabel },
-        { &panSnSlider, &panSnLabel },
-        { &clapDecaySlider, &clapDecayLabel }, { &clapPitchSlider, &clapPitchLabel },
-        { &clapNoiseSlider, &clapNoiseLabel }, { &panClSlider, &panClLabel }
-    };
-    std::vector<K> row2 = {
-        { &hatsChDecaySlider, &hatsChDecayLabel }, { &hatsOhDecaySlider, &hatsOhDecayLabel },
-        { &hatsPitchSlider, &hatsPitchLabel }, { &panChSlider, &panChLabel },
-        { &cyDecaySlider, &cyDecayLabel }, { &cyPitchSlider, &cyPitchLabel }, { &panCySlider, &panCyLabel },
-        { &ltomDecaySlider, &ltomDecayLabel }, { &ltomPitchSlider, &ltomPitchLabel }, { &panLtSlider, &panLtLabel },
-        { &htomDecaySlider, &htomDecayLabel }, { &htomPitchSlider, &htomPitchLabel }, { &panHtSlider, &panHtLabel }
-    };
-    const int topW = W - 2 * margin;
-    auto placeRow = [&] (std::vector<K>& row, int y)
+    const int margin = 36, gap = 10;
+    auto panel = [&] (S116::SectionPanel& pn, int x, int y, int w, int h,
+                      std::vector<juce::Slider*> sl, std::vector<juce::Label*> lb,
+                      juce::TextButton* t)
     {
-        const int n = (int) row.size();
-        const int cellW = topW / n;
-        for (int i = 0; i < n; ++i)
+        pn.setBounds (x, y, w, h);
+        const int pad = 4;
+        for (int i = 0; i < (int) sl.size(); ++i)
         {
-            const int cx = margin + i * cellW;
-            const int h = S116::layout::placeBareKnob (*row[(size_t) i].s, cx, y + 40, cellW, 42);
-            row[(size_t) i].l->setBounds (cx, y + 40 + h + 4, cellW, 16);
+            const int cx = x + pad + i * 77;
+            S116::layout::placeBareKnob (*sl[(size_t) i], cx, y + 40, 77, 42);
+            lb[(size_t) i]->setBounds (cx, y + 40 + 64 + 4, 77, 16);
         }
+        if (t != nullptr) t->setBounds (x + pad, y + h - 40, 96, 34);
     };
-    placeRow (row1, margin);
-    placeRow (row2, margin + 200);
-    kick608Toggle.setBounds (margin, margin + 40 + 64 + 26, 96, 34);
+    const int wBD = 5 * 77 + 8, wSN = 5 * 77 + 8, wCL = 4 * 77 + 8;
+    panel (*bdPanel, margin, margin, wBD, 190,
+           { &kickTransientSlider,&kickDecaySlider,&kickTuneSlider,&kickHeatSlider,&kickPanSlider },
+           { &kickTransientLabel,&kickDecayLabel,&kickTuneLabel,&kickHeatLabel,&kickPanLabel }, &kick608Toggle);
+    panel (*snPanel, margin + wBD + gap, margin, wSN, 150,
+           { &snareDecaySlider,&snarePitchSlider,&snareSnappySlider,&snareColorSlider,&panSnSlider },
+           { &snareDecayLabel,&snarePitchLabel,&snareSnappyLabel,&snareColorLabel,&panSnLabel }, nullptr);
+    panel (*clPanel, margin + wBD + wSN + 2 * gap, margin, wCL, 150,
+           { &clapDecaySlider,&clapPitchSlider,&clapNoiseSlider,&panClSlider },
+           { &clapDecayLabel,&clapPitchLabel,&clapNoiseLabel,&panClLabel }, nullptr);
+    const int r2 = margin + 190 + gap;
+    const int wHH = 4 * 77 + 8, wCY = 3 * 77 + 8, wLT = 3 * 77 + 8, wHT = 3 * 77 + 8;
+    panel (*hhPanel, margin, r2, wHH, 150,
+           { &hatsChDecaySlider,&hatsOhDecaySlider,&hatsPitchSlider,&panChSlider },
+           { &hatsChDecayLabel,&hatsOhDecayLabel,&hatsPitchLabel,&panChLabel }, nullptr);
+    panel (*cyPanel, margin + wHH + gap, r2, wCY, 150,
+           { &cyDecaySlider,&cyPitchSlider,&panCySlider }, { &cyDecayLabel,&cyPitchLabel,&panCyLabel }, nullptr);
+    panel (*ltPanel, margin + wHH + wCY + 2 * gap, r2, wLT, 150,
+           { &ltomDecaySlider,&ltomPitchSlider,&panLtSlider }, { &ltomDecayLabel,&ltomPitchLabel,&panLtLabel }, nullptr);
+    panel (*htPanel, margin + wHH + wCY + wLT + 3 * gap, r2, wHT, 150,
+           { &htomDecaySlider,&htomPitchSlider,&panHtSlider }, { &htomDecayLabel,&htomPitchLabel,&panHtLabel }, nullptr);
 }
+
 
 void Super606AudioProcessorEditor::layoutPads()
 {
