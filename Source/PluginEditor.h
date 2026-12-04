@@ -120,6 +120,12 @@ private:
                     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>& att,
                     const juce::String& paramID);
     void layout();
+    void layoutHeader();
+    void layoutDrums();
+    void layoutPads();
+    void layoutMixer();
+    void layoutFx();
+    void layoutSettings();
     void setPage(int index);
     void updateThemeColors();
     void updateTransportButton();
@@ -301,6 +307,7 @@ public:
     void auditUnique();
     void auditSize();
     void auditValue();
+    void dumpBounds(const juce::String& path);
     void runSnapshots();
     void runAllAudits();
 #endif

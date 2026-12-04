@@ -1,6 +1,8 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include <iostream>
+#include <fstream>
+#include <typeinfo>
 
 Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcessor& proc)
     : AudioProcessorEditor (&proc), p (proc)
@@ -407,154 +409,167 @@ void Super606AudioProcessorEditor::resized()
 void Super606AudioProcessorEditor::layout()
 {
     const int W = getWidth(), H = getHeight();
-    const int headH = 72;
-    header.setBounds (0, 0, W, headH);
+    const juce::Rectangle<int> area (0, 72, W, H - 72);
+    for (auto* page : pages) page->setBounds (area);
+    layoutHeader();
+    layoutDrums();
+    layoutPads();
+    layoutMixer();
+    layoutFx();
+    layoutSettings();
+}
 
+void Super606AudioProcessorEditor::layoutHeader()
+{
+    const int W = getWidth();
+    header.setBounds (0, 0, W, 72);
     int x = 130;
     const int tabW = 84, tabGap = 6;
     for (int t = 0; t < 6; ++t) { tabButtons[t].setBounds (x, 20, tabW, 34); x += tabW + tabGap; }
     bpmCaption.setBounds (W - 300, 20, 40, 20);
     bpmLcd.setBounds (W - 260, 20, 110, 34);
     gestureLcd.setBounds (36 + 6 * (tabW + tabGap), 20, 220, 34);
+}
 
-    const juce::Rectangle<int> area (0, headH, W, H - headH);
-    for (auto* page : pages) page->setBounds (area);
-
-    // ---------------- DRUMS ----------------
+void Super606AudioProcessorEditor::layoutDrums()
+{
+    const int W = getWidth();
+    const int margin = 36;
+    struct K { juce::Slider* s; juce::Label* l; };
+    std::vector<K> row1 = {
+        { &kickTransientSlider, &kickTransientLabel }, { &kickDecaySlider, &kickDecayLabel },
+        { &kickTuneSlider, &kickTuneLabel }, { &kickHeatSlider, &kickHeatLabel },
+        { &snareDecaySlider, &snareDecayLabel }, { &snarePitchSlider, &snarePitchLabel },
+        { &snareSnappySlider, &snareSnappyLabel }, { &snareColorSlider, &snareColorLabel },
+        { &panSnSlider, &panSnLabel },
+        { &clapDecaySlider, &clapDecayLabel }, { &clapPitchSlider, &clapPitchLabel },
+        { &clapNoiseSlider, &clapNoiseLabel }, { &panClSlider, &panClLabel }
+    };
+    std::vector<K> row2 = {
+        { &hatsChDecaySlider, &hatsChDecayLabel }, { &hatsOhDecaySlider, &hatsOhDecayLabel },
+        { &hatsPitchSlider, &hatsPitchLabel }, { &panChSlider, &panChLabel },
+        { &cyDecaySlider, &cyDecayLabel }, { &cyPitchSlider, &cyPitchLabel }, { &panCySlider, &panCyLabel },
+        { &ltomDecaySlider, &ltomDecayLabel }, { &ltomPitchSlider, &ltomPitchLabel }, { &panLtSlider, &panLtLabel },
+        { &htomDecaySlider, &htomDecayLabel }, { &htomPitchSlider, &htomPitchLabel }, { &panHtSlider, &panHtLabel }
+    };
+    const int topW = W - 2 * margin;
+    auto placeRow = [&] (std::vector<K>& row, int y)
     {
-        const int margin = 36;
-        struct K { juce::Slider* s; juce::Label* l; };
-        std::vector<K> row1 = {
-            { &kickTransientSlider, &kickTransientLabel }, { &kickDecaySlider, &kickDecayLabel },
-            { &kickTuneSlider, &kickTuneLabel }, { &kickHeatSlider, &kickHeatLabel },
-            { &snareDecaySlider, &snareDecayLabel }, { &snarePitchSlider, &snarePitchLabel },
-            { &snareSnappySlider, &snareSnappyLabel }, { &snareColorSlider, &snareColorLabel },
-            { &panSnSlider, &panSnLabel },
-            { &clapDecaySlider, &clapDecayLabel }, { &clapPitchSlider, &clapPitchLabel },
-            { &clapNoiseSlider, &clapNoiseLabel }, { &panClSlider, &panClLabel }
-        };
-        std::vector<K> row2 = {
-            { &hatsChDecaySlider, &hatsChDecayLabel }, { &hatsOhDecaySlider, &hatsOhDecayLabel },
-            { &hatsPitchSlider, &hatsPitchLabel }, { &panChSlider, &panChLabel },
-            { &cyDecaySlider, &cyDecayLabel }, { &cyPitchSlider, &cyPitchLabel }, { &panCySlider, &panCyLabel },
-            { &ltomDecaySlider, &ltomDecayLabel }, { &ltomPitchSlider, &ltomPitchLabel }, { &panLtSlider, &panLtLabel },
-            { &htomDecaySlider, &htomDecayLabel }, { &htomPitchSlider, &htomPitchLabel }, { &panHtSlider, &panHtLabel }
-        };
-        const int topW = W - 2 * margin;
-        auto placeRow = [&] (std::vector<K>& row, int y)
-        {
-            const int n = (int) row.size();
-            const int cellW = topW / n;
-            for (int i = 0; i < n; ++i)
-            {
-                const int cx = margin + i * cellW;
-                const int h = S116::layout::placeBareKnob (*row[(size_t) i].s, cx, y + 40, cellW, 42);
-                row[(size_t) i].l->setBounds (cx, y + 40 + h + 4, cellW, 16);
-            }
-        };
-        placeRow (row1, margin);
-        placeRow (row2, margin + 200);
-        kick608Toggle.setBounds (margin, margin + 40 + 64 + 26, 96, 34);
-    }
-
-    // ---------------- PADS ----------------
-    {
-        const int margin = 36, gap = 8;
-        const int padW = 108, padH = 150;
-        const int n = 8;
-        const int totalW = n * padW + (n - 1) * gap;
-        const int startX = (W - totalW) / 2;
+        const int n = (int) row.size();
+        const int cellW = topW / n;
         for (int i = 0; i < n; ++i)
         {
-            const int px = startX + i * (padW + gap);
-            drumPads[i].setBounds (px, margin + 40, padW, padH);
-            drumPadLabels[i].setBounds (px, margin + 40 + padH + 4, padW, 16);
+            const int cx = margin + i * cellW;
+            const int h = S116::layout::placeBareKnob (*row[(size_t) i].s, cx, y + 40, cellW, 42);
+            row[(size_t) i].l->setBounds (cx, y + 40 + h + 4, cellW, 16);
         }
-        padSection.setBounds (margin, margin, 200, 16);
-    }
-
-    // ---------------- MIXER ----------------
-    {
-        const int margin = 36, gap = 6, n = 9;
-        const int stripW = (W - 2 * margin - (n - 1) * gap) / n;
-        for (int v = 0; v < 8; ++v)
-        {
-            const int sx = margin + v * (stripW + gap);
-            mixerStripLabels[v].setBounds (sx, margin, stripW, 16);
-            const int h = S116::layout::placeKnob (mixerPanDials[v], mixerPanLabels[v], sx, margin + 20, stripW, 42, false);
-            const int fy = margin + 20 + h + 10;
-            mixerFaders[v].setBounds (sx + (int)(stripW * 0.5f - stripW * 0.62f), fy, stripW, 150);
-            mixerMuteBtns[v].setBounds (sx, fy + 150, stripW / 2, 34);
-            mixerSoloBtns[v].setBounds (sx + stripW / 2, fy + 150, stripW / 2, 34);
-        }
-        const int mx = margin + 8 * (stripW + gap);
-        masterLabel.setBounds (mx, margin, stripW, 16);
-        masterFader.setBounds (mx + (int)(stripW * 0.5f - stripW * 0.62f), margin + 20, stripW, 150);
-    }
-
-    // ---------------- FX ----------------
-    {
-        const int margin = 36;
-        const int labelW = 70, colW = (W - 2 * margin - labelW) / 8;
-        for (int r = 0; r < 3; ++r)
-        {
-            const int y = margin + 22 + r * 44;
-            fxRowLabels[r].setBounds (margin, y + 8, labelW - 6, 20);
-            for (int v = 0; v < 8; ++v)
-                S116::layout::placeStepButton (fxMatrixToggles[r][v], margin + labelW + v * colW, y + 4, colW);
-        }
-        for (int v = 0; v < 8; ++v)
-        {
-            fxColLabels[v].setJustificationType (juce::Justification::centred);
-            fxColLabels[v].setBounds (margin + labelW + v * colW, margin, colW, 16);
-        }
-
-        const int unitY = margin + 22 + 3 * 44 + 16;
-        const int unitW = (W - 2 * margin - 3 * 8) / 4;
-        struct U { juce::Slider *a, *b, *c; juce::Label *la, *lb, *lc; };
-        U units[4] = {
-            { &driveSlider, &driveToneSlider, &driveMixSlider, &driveLabel, &driveToneLabel, &driveMixLabel },
-            { &delayTimeSlider, &delayFdbkSlider, &delayMixSlider, &delayTimeLabel, &delayFdbkLabel, &delayMixLabel },
-            { &reverbSizeSlider, &reverbDampSlider, &reverbMixSlider, &reverbSizeLabel, &reverbDampLabel, &reverbMixLabel },
-            { &filterCutoffSlider, &filterResSlider, nullptr, &filterCutoffLabel, &filterResLabel, nullptr }
-        };
-        for (int u = 0; u < 4; ++u)
-        {
-            const int sx = margin + u * (unitW + 8);
-            const int body = (u == 3) ? 76 : 42;
-            const int count = (u == 3) ? 2 : 3;
-            const int cellW = unitW / count;
-            for (int k = 0; k < count; ++k)
-            {
-                auto* sl = (k == 0) ? units[u].a : (k == 1) ? units[u].b : units[u].c;
-                auto* lb = (k == 0) ? units[u].la : (k == 1) ? units[u].lb : units[u].lc;
-                const int h = S116::layout::placeBareKnob (*sl, sx + k * cellW, unitY + 30, cellW, body);
-                lb->setBounds (sx + k * cellW, unitY + 30 + h + 4, cellW, 16);
-            }
-        }
-        const int tgY = unitY + 190;
-        delayPingPongToggle.setBounds (margin + 1 * (unitW + 8), tgY, 100, 34);
-        reverbHallToggle.setBounds (margin + 2 * (unitW + 8), tgY, 100, 34);
-        filterOnToggle.setBounds (margin + 3 * (unitW + 8), tgY, 32, 34);
-        filterHpToggle.setBounds (margin + 3 * (unitW + 8) + 34, tgY, 32, 34);
-        filter24dbToggle.setBounds (margin + 3 * (unitW + 8) + 68, tgY, 40, 34);
-    }
-
-    // ---------------- SETTINGS ----------------
-    {
-        const int margin = 36, gap = 10;
-        const int colW = (W - 2 * margin - 2 * gap) / 3;
-        chassisCombo->setBounds (margin, margin + 20, colW, 52);
-        themeColorCombo->setBounds (margin + colW + gap, margin + 20, colW, 52);
-        accentColorCombo->setBounds (margin + 2 * (colW + gap), margin + 20, colW, 52);
-        transPrideToggle.setBounds (margin, margin + 90, 140, 34);
-        bitCrunchToggle.setBounds (margin + 150, margin + 90, 140, 34);
-        savePresetBtn.setBounds (margin, margin + 140, 140, 34);
-        loadPresetBtn.setBounds (margin + 150, margin + 140, 140, 34);
-        (void) gap;
-        versionLabel.setBounds (margin, margin + 190, colW, 16);
-    }
+    };
+    placeRow (row1, margin);
+    placeRow (row2, margin + 200);
+    kick608Toggle.setBounds (margin, margin + 40 + 64 + 26, 96, 34);
 }
+
+void Super606AudioProcessorEditor::layoutPads()
+{
+    const int W = getWidth();
+    const int margin = 36, gap = 8;
+    const int padW = 108, padH = 150;
+    const int n = 8;
+    const int totalW = n * padW + (n - 1) * gap;
+    const int startX = (W - totalW) / 2;
+    for (int i = 0; i < n; ++i)
+    {
+        const int px = startX + i * (padW + gap);
+        drumPads[i].setBounds (px, margin + 40, padW, padH);
+        drumPadLabels[i].setBounds (px, margin + 40 + padH + 4, padW, 16);
+    }
+    padSection.setBounds (margin, margin, 200, 16);
+}
+
+void Super606AudioProcessorEditor::layoutMixer()
+{
+    const int W = getWidth();
+    const int margin = 36, gap = 6, n = 9;
+    const int stripW = (W - 2 * margin - (n - 1) * gap) / n;
+    for (int v = 0; v < 8; ++v)
+    {
+        const int sx = margin + v * (stripW + gap);
+        mixerStripLabels[v].setBounds (sx, margin, stripW, 16);
+        const int h = S116::layout::placeKnob (mixerPanDials[v], mixerPanLabels[v], sx, margin + 20, stripW, 42, false);
+        const int fy = margin + 20 + h + 10;
+        mixerFaders[v].setBounds (sx + (int)(stripW * 0.5f - stripW * 0.62f), fy, stripW, 150);
+        mixerMuteBtns[v].setBounds (sx, fy + 150, stripW / 2, 34);
+        mixerSoloBtns[v].setBounds (sx + stripW / 2, fy + 150, stripW / 2, 34);
+    }
+    const int mx = margin + 8 * (stripW + gap);
+    masterLabel.setBounds (mx, margin, stripW, 16);
+    masterFader.setBounds (mx + (int)(stripW * 0.5f - stripW * 0.62f), margin + 20, stripW, 150);
+}
+
+void Super606AudioProcessorEditor::layoutFx()
+{
+    const int W = getWidth();
+    const int margin = 36;
+    const int labelW = 70, colW = (W - 2 * margin - labelW) / 8;
+    for (int r = 0; r < 3; ++r)
+    {
+        const int y = margin + 22 + r * 44;
+        fxRowLabels[r].setBounds (margin, y + 8, labelW - 6, 20);
+        for (int v = 0; v < 8; ++v)
+            S116::layout::placeStepButton (fxMatrixToggles[r][v], margin + labelW + v * colW, y + 4, colW);
+    }
+    for (int v = 0; v < 8; ++v)
+    {
+        fxColLabels[v].setJustificationType (juce::Justification::centred);
+        fxColLabels[v].setBounds (margin + labelW + v * colW, margin, colW, 16);
+    }
+    const int unitY = margin + 22 + 3 * 44 + 16;
+    const int unitW = (W - 2 * margin - 3 * 8) / 4;
+    struct U { juce::Slider *a, *b, *c; juce::Label *la, *lb, *lc; };
+    U units[4] = {
+        { &driveSlider, &driveToneSlider, &driveMixSlider, &driveLabel, &driveToneLabel, &driveMixLabel },
+        { &delayTimeSlider, &delayFdbkSlider, &delayMixSlider, &delayTimeLabel, &delayFdbkLabel, &delayMixLabel },
+        { &reverbSizeSlider, &reverbDampSlider, &reverbMixSlider, &reverbSizeLabel, &reverbDampLabel, &reverbMixLabel },
+        { &filterCutoffSlider, &filterResSlider, nullptr, &filterCutoffLabel, &filterResLabel, nullptr }
+    };
+    for (int u = 0; u < 4; ++u)
+    {
+        const int sx = margin + u * (unitW + 8);
+        const int body = (u == 3) ? 76 : 42;
+        const int count = (u == 3) ? 2 : 3;
+        const int cellW = unitW / count;
+        for (int k = 0; k < count; ++k)
+        {
+            auto* sl = (k == 0) ? units[u].a : (k == 1) ? units[u].b : units[u].c;
+            auto* lb = (k == 0) ? units[u].la : (k == 1) ? units[u].lb : units[u].lc;
+            const int h = S116::layout::placeBareKnob (*sl, sx + k * cellW, unitY + 30, cellW, body);
+            lb->setBounds (sx + k * cellW, unitY + 30 + h + 4, cellW, 16);
+        }
+    }
+    const int tgY = unitY + 190;
+    delayPingPongToggle.setBounds (margin + 1 * (unitW + 8), tgY, 100, 34);
+    reverbHallToggle.setBounds (margin + 2 * (unitW + 8), tgY, 100, 34);
+    filterOnToggle.setBounds (margin + 3 * (unitW + 8), tgY, 32, 34);
+    filterHpToggle.setBounds (margin + 3 * (unitW + 8) + 34, tgY, 32, 34);
+    filter24dbToggle.setBounds (margin + 3 * (unitW + 8) + 68, tgY, 40, 34);
+}
+
+void Super606AudioProcessorEditor::layoutSettings()
+{
+    const int W = getWidth();
+    const int margin = 36, gap = 10;
+    const int colW = (W - 2 * margin - 2 * gap) / 3;
+    chassisCombo->setBounds (margin, margin + 20, colW, 52);
+    themeColorCombo->setBounds (margin + colW + gap, margin + 20, colW, 52);
+    accentColorCombo->setBounds (margin + 2 * (colW + gap), margin + 20, colW, 52);
+    transPrideToggle.setBounds (margin, margin + 90, 140, 34);
+    bitCrunchToggle.setBounds (margin + 150, margin + 90, 140, 34);
+    savePresetBtn.setBounds (margin, margin + 140, 140, 34);
+    loadPresetBtn.setBounds (margin + 150, margin + 140, 140, 34);
+    (void) gap;
+    versionLabel.setBounds (margin, margin + 190, colW, 16);
+}
+
 
 void Super606AudioProcessorEditor::paint (juce::Graphics& g)
 {
@@ -1007,6 +1022,23 @@ void Super606AudioProcessorEditor::auditValue()
     std::cout<<(ok?"VALUE PASS":"VALUE FAIL")<<"\n";
 }
 
+void Super606AudioProcessorEditor::dumpBounds (const juce::String& path)
+{
+    std::ofstream f (path.toStdString());
+    std::function<void (juce::Component*, const juce::String&)> rec =
+        [&] (juce::Component* c, const juce::String& parentName)
+    {
+        const auto b = c->getBounds();
+        const juce::String id = c->getName().isNotEmpty() ? c->getName() : juce::String (typeid (*c).name());
+        f << id.toStdString() << " parent=" << parentName.toStdString()
+          << " x=" << b.getX() << " y=" << b.getY()
+          << " w=" << b.getWidth() << " h=" << b.getHeight() << "\n";
+        for (int i = 0; i < c->getNumChildComponents(); ++i)
+            rec (c->getChildComponent (i), id);
+    };
+    rec (this, "<root>");
+}
+
 void Super606AudioProcessorEditor::runSnapshots()
 {
     for (int pg = 0; pg < 6; ++pg)
@@ -1033,6 +1065,7 @@ void Super606AudioProcessorEditor::runSnapshots()
 }
 void Super606AudioProcessorEditor::runAllAudits()
 {
+    dumpBounds ("/home/Atlin/snaps/s606_bounds.txt");
     auditBounds(); auditOverlap(); auditContainment(); auditEarOpening();
     auditFocus(); auditAttachments(); auditRepaint(); auditStepGrid();
     auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules(); auditAlign(); auditUnique(); auditSize(); auditValue();
