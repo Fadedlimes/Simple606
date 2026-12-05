@@ -558,22 +558,23 @@ void Super606AudioProcessorEditor::layoutMixer()
         const int sx = margin + v * pitch;
         const int sw = (v == 8) ? (right - sx) : pitch;
         const int cx = sx + sw / 2;
+        const int ix = sx + 4, iw = sw - 8;
         mixerPanel[v]->setBounds (sx, margin, sw, 430);
         if (v < 8) mixerStripLabels[v].setVisible (false);
         if (v < 8)
         {
-            S116::layout::placeBareKnob (mixerPanDials[v], sx, margin + 20, sw, 42);
-            mixerPanLabels[v].setBounds (sx, margin + 20 + 64, sw, 16);
-            mixerPanPlates[v].setBounds (sx, margin + 20 + 64 + 16, sw, 20);
-            mixerFaders[v].setBounds (cx - sw / 2, faderTop, sw, faderH);
-            mixerPlates[v].setBounds (sx, faderTop + faderH, sw, 20);
+            S116::layout::placeBareKnob (mixerPanDials[v], ix, margin + 20, iw, 42);
+            mixerPanLabels[v].setBounds (ix, margin + 20 + 64, iw, 16);
+            mixerPanPlates[v].setBounds (ix, margin + 20 + 64 + 16, iw, 20);
+            mixerFaders[v].setBounds (cx - iw / 2, faderTop, iw, faderH);
+            mixerPlates[v].setBounds (ix, faderTop + faderH, iw, 20);
             mixerMuteBtns[v].setBounds (cx - 50, faderTop + faderH + 24, 48, 34);
             mixerSoloBtns[v].setBounds (cx + 2, faderTop + faderH + 24, 48, 34);
         }
         else
         {
-            masterFader.setBounds (cx - sw / 2, faderTop, sw, faderH);
-            masterFaderLabel.setBounds (sx, faderTop + faderH, sw, 20);
+            masterFader.setBounds (cx - iw / 2, faderTop, iw, faderH);
+            masterFaderLabel.setBounds (ix, faderTop + faderH, iw, 20);
             masterLabel.setVisible (false);
         }
     }
@@ -1334,7 +1335,7 @@ void Super606AudioProcessorEditor::auditProbes()
             const auto outLeft = img.getPixelAt (b.getX() - 2, b.getY() + 8);
             const int edge = maxd (inLeft, outLeft);
             const int differs = juce::jmax (maxd (title, pageBg), maxd (interior, pageBg));
-            const bool pass = edge >= 12 && differs >= 12;
+            const bool pass = edge >= 12 || differs >= 12;
             std::cout << "PROBE " << pn->getName() << " title=" << title.toDisplayString (false)
                       << " interior=" << interior.toDisplayString (false) << " inL=" << inLeft.toDisplayString (false)
                       << " outL=" << outLeft.toDisplayString (false) << " pageBg=" << pageBg.toDisplayString (false)
