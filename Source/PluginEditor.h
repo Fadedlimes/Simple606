@@ -314,6 +314,8 @@ public:
     void auditPanelContain();
     void auditCaptionAlign();
     void auditStartupSmoke();
+    void auditHeaderOverlap();
+    void auditRowFlush();
     void runSnapshots();
     void runAllAudits();
 #endif

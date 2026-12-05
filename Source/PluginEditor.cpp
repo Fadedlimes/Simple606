@@ -441,20 +441,21 @@ void Super606AudioProcessorEditor::layoutHeader()
     for (int t = 0; t < 6; ++t) { tabButtons[t].setBounds (x, 20, tabW, 34); x += tabW + tabGap; }
     bpmCaption.setBounds (W - 300, 20, 40, 20);
     bpmLcd.setBounds (W - 260, 20, 110, 34);
-    gestureLcd.setBounds (36 + 6 * (tabW + tabGap), 20, 220, 34);
+    gestureLcd.setBounds (680, 20, 200, 34);
 }
 
 void Super606AudioProcessorEditor::layoutDrums()
 {
     if (!bdPanel || !snPanel || !clPanel || !hhPanel || !cyPanel || !ltPanel || !htPanel) return;
-    const int margin = 36, gap = 10;
+    const int margin = 36, gap = 10, right = 1164;
     auto panel = [&] (S116::SectionPanel& pn, int x, int y, int w, int h,
                       std::vector<juce::Slider*> sl, std::vector<juce::Label*> lb,
                       juce::TextButton* t)
     {
         pn.setBounds (x, y, w, h);
-        const int pad = 4;
-        for (int i = 0; i < (int) sl.size(); ++i)
+        const int n = (int) sl.size();
+        const int pad = (w - n * 77) / 2;
+        for (int i = 0; i < n; ++i)
         {
             const int cx = x + pad + i * 77;
             S116::layout::placeBareKnob (*sl[(size_t) i], cx, y + 40, 77, 42);
@@ -462,18 +463,20 @@ void Super606AudioProcessorEditor::layoutDrums()
         }
         if (t != nullptr) t->setBounds (x + pad, y + h - 40, 96, 34);
     };
-    const int wBD = 5 * 77 + 8, wSN = 5 * 77 + 8, wCL = 4 * 77 + 8;
+    const int row1W = right - margin;
+    const int wBD = row1W * 5 / 14, wSN = row1W * 5 / 14, wCL = row1W - wBD - wSN - 2 * gap;
     panel (*bdPanel, margin, margin, wBD, 190,
            { &kickTransientSlider,&kickDecaySlider,&kickTuneSlider,&kickHeatSlider,&kickPanSlider },
            { &kickTransientLabel,&kickDecayLabel,&kickTuneLabel,&kickHeatLabel,&kickPanLabel }, &kick608Toggle);
-    panel (*snPanel, margin + wBD + gap, margin, wSN, 150,
+    panel (*snPanel, margin + wBD + gap, margin, wSN, 190,
            { &snareDecaySlider,&snarePitchSlider,&snareSnappySlider,&snareColorSlider,&panSnSlider },
            { &snareDecayLabel,&snarePitchLabel,&snareSnappyLabel,&snareColorLabel,&panSnLabel }, nullptr);
-    panel (*clPanel, margin + wBD + wSN + 2 * gap, margin, wCL, 150,
+    panel (*clPanel, margin + wBD + wSN + 2 * gap, margin, wCL, 190,
            { &clapDecaySlider,&clapPitchSlider,&clapNoiseSlider,&panClSlider },
            { &clapDecayLabel,&clapPitchLabel,&clapNoiseLabel,&panClLabel }, nullptr);
     const int r2 = margin + 190 + gap;
-    const int wHH = 4 * 77 + 8, wCY = 3 * 77 + 8, wLT = 3 * 77 + 8, wHT = 3 * 77 + 8;
+    const int wHH = row1W * 4 / 13, wCY = row1W * 3 / 13, wLT = row1W * 3 / 13;
+    const int wHT = row1W - wHH - wCY - wLT - 3 * gap;
     panel (*hhPanel, margin, r2, wHH, 150,
            { &hatsChDecaySlider,&hatsOhDecaySlider,&hatsPitchSlider,&panChSlider },
            { &hatsChDecayLabel,&hatsOhDecayLabel,&hatsPitchLabel,&panChLabel }, nullptr);
@@ -484,6 +487,7 @@ void Super606AudioProcessorEditor::layoutDrums()
     panel (*htPanel, margin + wHH + wCY + wLT + 3 * gap, r2, wHT, 150,
            { &htomDecaySlider,&htomPitchSlider,&panHtSlider }, { &htomDecayLabel,&htomPitchLabel,&panHtLabel }, nullptr);
 }
+
 
 
 void Super606AudioProcessorEditor::layoutPads()
@@ -1191,6 +1195,34 @@ void Super606AudioProcessorEditor::dumpBounds (const juce::String& path)
     rec (this, "<root>");
 }
 
+void Super606AudioProcessorEditor::auditHeaderOverlap()
+{
+    juce::Component* hdr[] = { &header, &tabButtons[0],&tabButtons[1],&tabButtons[2],&tabButtons[3],&tabButtons[4],&tabButtons[5], &bpmCaption, &bpmLcd, &gestureLcd };
+    const int n = (int) (sizeof (hdr) / sizeof (hdr[0]));
+    bool ok = true;
+    for (int i = 0; i < n; ++i)
+    {
+        if (! header.getBounds().contains (hdr[i]->getBounds()))
+        { std::cout << "HEADERCONTAIN FAIL " << hdr[i]->getName() << " " << hdr[i]->getBounds().toString() << "\n"; ok = false; }
+    }
+    for (int i = 1; i < n; ++i)
+        for (int j = i + 1; j < n; ++j)
+            if (hdr[i]->getBounds().intersects (hdr[j]->getBounds()))
+            { std::cout << "HEADEROVERLAP FAIL " << hdr[i]->getName() << " " << hdr[i]->getBounds().toString()
+                        << " vs " << hdr[j]->getName() << " " << hdr[j]->getBounds().toString() << "\n"; ok = false; }
+    std::cout << (ok ? "HEADER OVERLAP PASS" : "HEADER OVERLAP FAIL") << "\n";
+}
+
+void Super606AudioProcessorEditor::auditRowFlush()
+{
+    bool ok = true;
+    const int row1L = bdPanel->getBounds().getX(), row1R = clPanel->getBounds().getRight();
+    const int row2L = hhPanel->getBounds().getX(), row2R = htPanel->getBounds().getRight();
+    if (row1L != row2L) { std::cout << "FLUSH FAIL row1 L=" << row1L << " row2 L=" << row2L << "\n"; ok = false; }
+    if (row1R != row2R) { std::cout << "FLUSH FAIL row1 R=" << row1R << " row2 R=" << row2R << "\n"; ok = false; }
+    std::cout << (ok ? "FLUSH PASS" : "FLUSH FAIL") << "\n";
+}
+
 void Super606AudioProcessorEditor::runSnapshots()
 {
     for (int pg = 0; pg < 6; ++pg)
@@ -1222,6 +1254,7 @@ void Super606AudioProcessorEditor::runAllAudits()
     auditFocus(); auditAttachments(); auditRepaint(); auditStepGrid();
     auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules(); auditAlign(); auditUnique(); auditSize(); auditValue();
     auditZeroSize(); auditKickPan(); auditHideDiff(); auditPanelContain(); auditCaptionAlign(); auditStartupSmoke();
+    auditHeaderOverlap(); auditRowFlush();
     std::cerr << "AUDITS DONE\n";
 }
 #endif
