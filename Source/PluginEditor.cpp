@@ -352,6 +352,9 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     startTimerHz (30);
     setResizeLimits (1200, 560, 2250, 1080);
     setSize (1200, 560);
+#if S606_ENABLE_DEBUG_AUDIT
+    checkMembers();
+#endif
     uiReady = true;
     resized();
 }
@@ -556,7 +559,7 @@ void Super606AudioProcessorEditor::layoutMixer()
         const int sw = (v == 8) ? (right - sx) : pitch;
         const int cx = sx + sw / 2;
         mixerPanel[v]->setBounds (sx, margin, sw, 430);
-        mixerStripLabels[v].setVisible (false);
+        if (v < 8) mixerStripLabels[v].setVisible (false);
         if (v < 8)
         {
             S116::layout::placeBareKnob (mixerPanDials[v], sx, margin + 20, sw, 42);
@@ -1422,6 +1425,20 @@ void Super606AudioProcessorEditor::auditMixer()
     rt ("pan_bd", mixerPanDials[0], 0.0f);
     rt ("vol_master", masterFader, 1.0f);
     std::cout << (ok ? "MIXER PASS" : "MIXER FAIL") << "\n";
+}
+
+void Super606AudioProcessorEditor::checkMembers()
+{
+    for (int v = 0; v < 9; ++v) if (!mixerPanel[v]) std::cout << "NULL mixerPanel[" << v << "]\n";
+    for (int v = 0; v < 8; ++v)
+    {
+        if (!mixerPanAtts[v]) std::cout << "NULL mixerPanAtts[" << v << "]\n";
+        if (!mixerFaderAtts[v]) std::cout << "NULL mixerFaderAtts[" << v << "]\n";
+        if (!mixerMuteAtts[v]) std::cout << "NULL mixerMuteAtts[" << v << "]\n";
+        if (!mixerSoloAtts[v]) std::cout << "NULL mixerSoloAtts[" << v << "]\n";
+    }
+    if (!masterFaderAtt) std::cout << "NULL masterFaderAtt\n";
+    std::cout << "CHECKMEMBERS DONE\n";
 }
 
 void Super606AudioProcessorEditor::runSnapshots()

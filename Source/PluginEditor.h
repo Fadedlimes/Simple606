@@ -323,6 +323,7 @@ public:
     void auditPanelInner();
     void auditMixer();
     void restoreDefaults();
+    void checkMembers();
     void runSnapshots();
     void runAllAudits();
 #endif
