@@ -146,6 +146,7 @@ private:
     void refreshBpm();
 
     Super606AudioProcessor& p;
+    bool uiReady = false;
     SilverLookAndFeel laf;
     juce::ValueTree state;
 

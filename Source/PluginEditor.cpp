@@ -352,6 +352,8 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     startTimerHz (30);
     setResizeLimits (1200, 560, 2250, 1080);
     setSize (1200, 560);
+    uiReady = true;
+    resized();
 }
 
 Super606AudioProcessorEditor::~Super606AudioProcessorEditor()
@@ -440,6 +442,7 @@ void Super606AudioProcessorEditor::updateThemeColors()
 
 void Super606AudioProcessorEditor::resized()
 {
+    if (!uiReady) return;
     layout();
 }
 
@@ -458,6 +461,7 @@ void Super606AudioProcessorEditor::layout()
 
 void Super606AudioProcessorEditor::layoutHeader()
 {
+    jassert(uiReady);
     const int W = getWidth();
     header.setBounds (0, 0, W, 72);
     int x = 130;
@@ -470,6 +474,7 @@ void Super606AudioProcessorEditor::layoutHeader()
 
 void Super606AudioProcessorEditor::layoutDrums()
 {
+    jassert(uiReady);
     if (!bdPanel || !snPanel || !clPanel || !hhPanel || !cyPanel || !ltPanel || !htPanel) return;
     const int margin = 36, gap = 10, right = 1164;
     auto panel = [&] (S116::SectionPanel& pn, int x, int y, int w, int h,
@@ -522,6 +527,7 @@ void Super606AudioProcessorEditor::layoutDrums()
 
 void Super606AudioProcessorEditor::layoutPads()
 {
+    jassert(uiReady);
     const int W = getWidth();
     const int margin = 36, gap = 8;
     const int padW = 108, padH = 150;
@@ -539,7 +545,8 @@ void Super606AudioProcessorEditor::layoutPads()
 
 void Super606AudioProcessorEditor::layoutMixer()
 {
-    if (!mixerPanel[0] || !mixerPanel[8]) return;
+    jassert(uiReady);
+    for (auto& pn : mixerPanel) if (!pn) return;
     const int margin = 36, right = 1164, n = 9;
     const int pitch = (right - margin) / n;
     const int faderTop = margin + 128, faderH = 150;
@@ -573,6 +580,7 @@ void Super606AudioProcessorEditor::layoutMixer()
 
 void Super606AudioProcessorEditor::layoutFx()
 {
+    jassert(uiReady);
     if (!matrixPanel || !odPanel || !dlyPanel || !revPanel || !fltPanel) return;
     const int margin = 36, right = 1164, labelW = 70;
     const int gridW = right - margin;
@@ -626,6 +634,7 @@ void Super606AudioProcessorEditor::layoutFx()
 
 void Super606AudioProcessorEditor::layoutSettings()
 {
+    jassert(uiReady);
     if (!chassisCombo || !themeColorCombo || !accentColorCombo) return;
     const int W = getWidth();
     const int margin = 36, gap = 10;
