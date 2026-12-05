@@ -163,6 +163,7 @@ private:
 
     // gesture LCD hold
     int gestureHoldMs = 0;
+    juce::String dumpHash;
 
     // DRUMS
     std::vector<juce::Label> sectionHeaders;
@@ -316,6 +317,9 @@ public:
     void auditStartupSmoke();
     void auditHeaderOverlap();
     void auditRowFlush();
+    void auditProbes();
+    void auditPanelInner();
+    void restoreDefaults();
     void runSnapshots();
     void runAllAudits();
 #endif

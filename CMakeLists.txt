@@ -12,6 +12,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
+execute_process(COMMAND git rev-parse --short HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR} OUTPUT_VARIABLE S606_BUILD_ID OUTPUT_STRIP_TRAILING_WHITESPACE)
+
 # S-116 UI kit (vendored, header-only INTERFACE library) - see external/s116-ui
 add_subdirectory(external/s116-ui ${CMAKE_BINARY_DIR}/s116_ui)
 
@@ -44,6 +46,7 @@ target_compile_definitions(Simple606
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_MODAL_LOOPS_PERMITTED=1
+        S606_BUILD_ID="${S606_BUILD_ID}"
 )
 
 option(S606_ENABLE_DEBUG_AUDIT "Enable debug/audit code (default OFF)" OFF)
