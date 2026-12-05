@@ -38,6 +38,15 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     pageDrums.addAndMakeVisible (*hhPanel); pageDrums.addAndMakeVisible (*cyPanel); pageDrums.addAndMakeVisible (*ltPanel); pageDrums.addAndMakeVisible (*htPanel);
     for (auto* pn : { bdPanel.get(), snPanel.get(), clPanel.get(), hhPanel.get(), cyPanel.get(), ltPanel.get(), htPanel.get() })
         pn->setInterceptsMouseClicks (false, false);
+    matrixPanel = std::make_unique<S116::SectionPanel> ("FX SENDS MATRIX"); matrixPanel->setCompactPadding(true);
+    odPanel = std::make_unique<S116::SectionPanel> ("ANALOG OVERDRIVE"); odPanel->setCompactPadding(true);
+    dlyPanel = std::make_unique<S116::SectionPanel> ("STEREO DELAY"); dlyPanel->setCompactPadding(true);
+    revPanel = std::make_unique<S116::SectionPanel> ("DATTORRO REVERB"); revPanel->setCompactPadding(true);
+    fltPanel = std::make_unique<S116::SectionPanel> ("MASTER FILTER"); fltPanel->setCompactPadding(true);
+    pageFx.addAndMakeVisible (*matrixPanel); pageFx.addAndMakeVisible (*odPanel); pageFx.addAndMakeVisible (*dlyPanel);
+    pageFx.addAndMakeVisible (*revPanel); pageFx.addAndMakeVisible (*fltPanel);
+    for (auto* pn : { matrixPanel.get(), odPanel.get(), dlyPanel.get(), revPanel.get(), fltPanel.get() })
+        pn->setInterceptsMouseClicks (false, false);
 
     // header
     header.setLogo ("S", "-", "606");
@@ -529,51 +538,56 @@ void Super606AudioProcessorEditor::layoutMixer()
 
 void Super606AudioProcessorEditor::layoutFx()
 {
-    const int W = getWidth();
-    const int margin = 36;
-    const int labelW = 70, colW = (W - 2 * margin - labelW) / 8;
+    if (!matrixPanel || !odPanel || !dlyPanel || !revPanel || !fltPanel) return;
+    const int margin = 36, right = 1164, labelW = 70;
+    const int gridW = right - margin;
+    matrixPanel->setBounds (margin, margin, gridW, 3 * 44 + 40);
+    const int colW = (gridW - labelW) / 8;
     for (int r = 0; r < 3; ++r)
     {
-        const int y = margin + 22 + r * 44;
-        fxRowLabels[r].setBounds (margin, y + 8, labelW - 6, 20);
+        const int y = margin + 24 + r * 44;
+        fxRowLabels[r].setBounds (margin + 8, y + 8, labelW - 14, 20);
         for (int v = 0; v < 8; ++v)
             S116::layout::placeStepButton (fxMatrixToggles[r][v], margin + labelW + v * colW, y + 4, colW);
     }
     for (int v = 0; v < 8; ++v)
     {
         fxColLabels[v].setJustificationType (juce::Justification::centred);
-        fxColLabels[v].setBounds (margin + labelW + v * colW, margin, colW, 16);
+        fxColLabels[v].setBounds (margin + labelW + v * colW, margin + 4, colW, 16);
     }
-    const int unitY = margin + 22 + 3 * 44 + 16;
-    const int unitW = (W - 2 * margin - 3 * 8) / 4;
-    struct U { juce::Slider *a, *b, *c; juce::Label *la, *lb, *lc; };
+    const int unitY = margin + 3 * 44 + 40 + 12;
+    const int unitW = (gridW - 3 * 8) / 4;
+    struct U { S116::SectionPanel* p; juce::Slider *a,*b,*c; juce::Label *la,*lb,*lc; juce::TextButton* t; };
     U units[4] = {
-        { &driveSlider, &driveToneSlider, &driveMixSlider, &driveLabel, &driveToneLabel, &driveMixLabel },
-        { &delayTimeSlider, &delayFdbkSlider, &delayMixSlider, &delayTimeLabel, &delayFdbkLabel, &delayMixLabel },
-        { &reverbSizeSlider, &reverbDampSlider, &reverbMixSlider, &reverbSizeLabel, &reverbDampLabel, &reverbMixLabel },
-        { &filterCutoffSlider, &filterResSlider, nullptr, &filterCutoffLabel, &filterResLabel, nullptr }
+        { odPanel.get(), &driveSlider,&driveToneSlider,&driveMixSlider,&driveLabel,&driveToneLabel,&driveMixLabel,nullptr },
+        { dlyPanel.get(), &delayTimeSlider,&delayFdbkSlider,&delayMixSlider,&delayTimeLabel,&delayFdbkLabel,&delayMixLabel,&delayPingPongToggle },
+        { revPanel.get(), &reverbSizeSlider,&reverbDampSlider,&reverbMixSlider,&reverbSizeLabel,&reverbDampLabel,&reverbMixLabel,&reverbHallToggle },
+        { fltPanel.get(), &filterCutoffSlider,&filterResSlider,nullptr,&filterCutoffLabel,&filterResLabel,nullptr,nullptr }
     };
     for (int u = 0; u < 4; ++u)
     {
         const int sx = margin + u * (unitW + 8);
         const int body = (u == 3) ? 76 : 42;
+        const int cellW = (u == 3) ? 98 : 77;
         const int count = (u == 3) ? 2 : 3;
-        const int cellW = unitW / count;
+        const int pad = (unitW - count * cellW) / 2;
+        units[u].p->setBounds (sx, unitY, unitW, 230);
         for (int k = 0; k < count; ++k)
         {
-            auto* sl = (k == 0) ? units[u].a : (k == 1) ? units[u].b : units[u].c;
-            auto* lb = (k == 0) ? units[u].la : (k == 1) ? units[u].lb : units[u].lc;
-            const int h = S116::layout::placeBareKnob (*sl, sx + k * cellW, unitY + 30, cellW, body);
-            lb->setBounds (sx + k * cellW, unitY + 30 + h + 4, cellW, 16);
+            auto* sl = (k==0)?units[u].a:(k==1)?units[u].b:units[u].c;
+            auto* lb = (k==0)?units[u].la:(k==1)?units[u].lb:units[u].lc;
+            const int cx = sx + pad + k * cellW;
+            const int h = S116::layout::placeBareKnob (*sl, cx, unitY + 40, cellW, body);
+            lb->setBounds (cx, unitY + 40 + h + 4, cellW, 16);
         }
     }
-    const int tgY = unitY + 190;
-    delayPingPongToggle.setBounds (margin + 1 * (unitW + 8), tgY, 100, 34);
-    reverbHallToggle.setBounds (margin + 2 * (unitW + 8), tgY, 100, 34);
-    filterOnToggle.setBounds (margin + 3 * (unitW + 8), tgY, 32, 34);
-    filterHpToggle.setBounds (margin + 3 * (unitW + 8) + 34, tgY, 32, 34);
-    filter24dbToggle.setBounds (margin + 3 * (unitW + 8) + 68, tgY, 40, 34);
+    delayPingPongToggle.setBounds (margin + 1 * (unitW + 8) + 8, unitY + 190, 100, 34);
+    reverbHallToggle.setBounds (margin + 2 * (unitW + 8) + 8, unitY + 190, 100, 34);
+    filterOnToggle.setBounds (margin + 3 * (unitW + 8) + 8, unitY + 190, 48, 34);
+    filterHpToggle.setBounds (margin + 3 * (unitW + 8) + 60, unitY + 190, 48, 34);
+    filter24dbToggle.setBounds (margin + 3 * (unitW + 8) + 112, unitY + 190, 48, 34);
 }
+
 
 void Super606AudioProcessorEditor::layoutSettings()
 {
