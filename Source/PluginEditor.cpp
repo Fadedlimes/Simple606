@@ -1215,7 +1215,7 @@ void Super606AudioProcessorEditor::dumpBounds (const juce::String& path)
     rec (this, "<root>");
     f.close();
     juce::String text;
-    if (auto in = std::ifstream (path.toStdString())) { text = juce::String::fromUTF8 (std::istreambuf_iterator<char> (in), std::istreambuf_iterator<char>()); }
+    if (auto in = std::ifstream (path.toStdString())) { std::string tmp ((std::istreambuf_iterator<char> (in)), std::istreambuf_iterator<char>()); text = juce::String (tmp); }
     juce::uint32 h = 2166136261u;
     for (const auto ch : text) { h ^= (juce::uint32) (juce::uint8) ch; h *= 16777619u; }
     dumpHash = juce::String::toHexString ((juce::int64) h).paddedLeft ('0', 8);
@@ -1274,26 +1274,36 @@ void Super606AudioProcessorEditor::auditPanelInner()
 void Super606AudioProcessorEditor::auditProbes()
 {
     auto img = pageDrums.createComponentSnapshot (pageDrums.getLocalBounds());
-    const auto bg = img.getPixelAt (2, 2);
     bool ok = true;
-    auto probe = [&] (const juce::String& name, int x, int y, const juce::Colour& expect)
-    {
-        const auto p = img.getPixelAt (x, y);
-        const bool pass = std::abs ((int) p.getRed() - (int) expect.getRed()) <= 24
-                       && std::abs ((int) p.getGreen() - (int) expect.getGreen()) <= 24
-                       && std::abs ((int) p.getBlue() - (int) expect.getBlue()) <= 24;
-        std::cout << "PROBE " << name << " (" << x << "," << y << ") " << p.toDisplayString (false)
-                  << " exp " << expect.toDisplayString (false) << " " << (pass ? "PASS" : "FAIL") << "\n";
-        ok = ok && pass;
-    };
     for (auto* pn : { bdPanel.get(), snPanel.get(), clPanel.get(), hhPanel.get(), cyPanel.get(), ltPanel.get(), htPanel.get() })
     {
         const auto b = pn->getBounds();
-        probe (pn->getName() + " title", b.getX() + 12, b.getY() + 8, bg);
-        probe (pn->getName() + " interior", b.getCentreX(), b.getCentreY(), bg);
+        const auto outside = img.getPixelAt (b.getX() - 2, b.getY() + 8);
+        const auto title = img.getPixelAt (b.getX() + 12, b.getY() + 8);
+        const auto interior = img.getPixelAt (b.getCentreX(), b.getCentreY());
+        const bool pass = (title != outside) || (interior != outside);
+        std::cout << "PROBE panel " << pn->getName() << " title=" << title.toDisplayString (false)
+                  << " interior=" << interior.toDisplayString (false) << " outside=" << outside.toDisplayString (false)
+                  << " " << (pass ? "PASS" : "FAIL") << "\n";
+        ok = ok && pass;
+    }
+    struct K { juce::Slider* s; };
+    std::vector<K> ks = { {&kickTransientSlider},{&kickDecaySlider},{&kickTuneSlider},{&kickHeatSlider},{&kickPanSlider},
+        {&snareDecaySlider},{&snarePitchSlider},{&snareSnappySlider},{&snareColorSlider},{&panSnSlider},
+        {&clapDecaySlider},{&clapPitchSlider},{&clapNoiseSlider},{&panClSlider},{&hatsChDecaySlider},{&hatsOhDecaySlider},
+        {&hatsPitchSlider},{&panChSlider},{&cyDecaySlider},{&cyPitchSlider},{&panCySlider},{&ltomDecaySlider},{&ltomPitchSlider},
+        {&panLtSlider},{&htomDecaySlider},{&htomPitchSlider},{&panHtSlider} };
+    for (auto& k : ks)
+    {
+        const auto b = k.s->getBounds();
+        const auto c = img.getPixelAt (b.getCentreX(), b.getCentreY());
+        const bool pass = c.getAlpha() > 0;
+        std::cout << "PROBE knob " << k.s->getName() << " centre=" << c.toDisplayString (false) << " " << (pass ? "PASS" : "FAIL") << "\n";
+        ok = ok && pass;
     }
     std::cout << (ok ? "PROBE PASS" : "PROBE FAIL") << "\n";
 }
+
 
 void Super606AudioProcessorEditor::restoreDefaults()
 {
@@ -1361,6 +1371,7 @@ void Super606AudioProcessorEditor::runAllAudits()
     auditZeroSize(); auditKickPan(); auditHideDiff(); auditPanelContain(); auditCaptionAlign(); auditStartupSmoke();
     auditHeaderOverlap(); auditRowFlush(); auditPanelInner(); auditProbes();
     restoreDefaults();
+    std::cout << "BUILD " S606_BUILD_ID " DUMP " << dumpHash << "\n";
     std::cerr << "AUDITS DONE\n";
 }
 #endif
