@@ -169,6 +169,7 @@ private:
     std::vector<juce::Label> sectionHeaders;
     std::unique_ptr<S116::SectionPanel> bdPanel, snPanel, clPanel, hhPanel, cyPanel, ltPanel, htPanel;
     std::unique_ptr<S116::SectionPanel> matrixPanel, odPanel, dlyPanel, revPanel, fltPanel;
+    std::unique_ptr<S116::SectionPanel> mixerPanel[9];
     juce::Slider kickTransientSlider, kickDecaySlider, kickTuneSlider, kickHeatSlider, kickPanSlider;
     juce::Label kickTransientLabel, kickDecayLabel, kickTuneLabel, kickHeatLabel, kickPanLabel;
     juce::TextButton kick608Toggle;
@@ -216,7 +217,7 @@ private:
     // MIXER
     juce::Label mixerSection;
     juce::Slider mixerPanDials[8], mixerFaders[8];
-    juce::Label mixerPanLabels[8], mixerFaderLabels[8], mixerStripLabels[8];
+    juce::Label mixerPanLabels[8], mixerFaderLabels[8], mixerStripLabels[8], mixerPlates[8], mixerPanPlates[8];
     juce::TextButton mixerMuteBtns[8], mixerSoloBtns[8];
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> mixerPanAtts[8], mixerFaderAtts[8];
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> mixerMuteAtts[8], mixerSoloAtts[8];
@@ -319,6 +320,7 @@ public:
     void auditRowFlush();
     void auditProbes();
     void auditPanelInner();
+    void auditMixer();
     void restoreDefaults();
     void runSnapshots();
     void runAllAudits();

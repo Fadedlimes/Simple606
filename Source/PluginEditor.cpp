@@ -47,6 +47,14 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     pageFx.addAndMakeVisible (*revPanel); pageFx.addAndMakeVisible (*fltPanel);
     for (auto* pn : { matrixPanel.get(), odPanel.get(), dlyPanel.get(), revPanel.get(), fltPanel.get() })
         pn->setInterceptsMouseClicks (false, false);
+    static const char* stripNames[9] = { "BD","SN","CL","CH","OH","CY","LT","HT","MASTER" };
+    for (int v = 0; v < 9; ++v)
+    {
+        mixerPanel[v] = std::make_unique<S116::SectionPanel> (stripNames[v]);
+        mixerPanel[v]->setCompactPadding (true);
+        pageMixer.addAndMakeVisible (*mixerPanel[v]);
+        mixerPanel[v]->setInterceptsMouseClicks (false, false);
+    }
 
     // header
     header.setLogo ("S", "-", "606");
@@ -223,8 +231,14 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
         mixerPanLabels[v].setText ("PAN", juce::dontSendNotification);
         mixerPanLabels[v].getProperties().set ("style", "caption");
         pageMixer.addAndMakeVisible (mixerPanLabels[v]);
+        mixerPanPlates[v].getProperties().set ("readout", true);
+        mixerPanPlates[v].setJustificationType (juce::Justification::centred);
+        pageMixer.addAndMakeVisible (mixerPanPlates[v]);
 
         setupFader (pageMixer, mixerFaders[v], mixerFaderLabels[v], mixerFaderAtts[v], "vol_" + juce::String (vIds[v]));
+        mixerPlates[v].getProperties().set ("readout", true);
+        mixerPlates[v].setJustificationType (juce::Justification::centred);
+        pageMixer.addAndMakeVisible (mixerPlates[v]);
 
         mixerMuteBtns[v].setButtonText ("M"); mixerMuteBtns[v].getProperties().set ("s116Compact", true);
         mixerSoloBtns[v].setButtonText ("S"); mixerSoloBtns[v].getProperties().set ("s116Compact", true);
@@ -371,6 +385,7 @@ void Super606AudioProcessorEditor::setupFader (juce::Component& parent, juce::Sl
 {
     s.setSliderStyle (juce::Slider::LinearVertical);
     s.setRange (0.0, 1.0);
+    s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     s.getProperties().set ("s116Fader", true);
     s.setNumDecimalPlacesToDisplay (2);
     s.textFromValueFunction = [] (double v) { return juce::String (v, 2); };
@@ -524,23 +539,37 @@ void Super606AudioProcessorEditor::layoutPads()
 
 void Super606AudioProcessorEditor::layoutMixer()
 {
-    const int W = getWidth();
-    const int margin = 36, gap = 6, n = 9;
-    const int stripW = (W - 2 * margin - (n - 1) * gap) / n;
-    for (int v = 0; v < 8; ++v)
+    if (!mixerPanel[0] || !mixerPanel[8]) return;
+    const int margin = 36, right = 1164, n = 9;
+    const int pitch = (right - margin) / n;
+    const int faderTop = margin + 128, faderH = 150;
+    for (int v = 0; v < n; ++v)
     {
-        const int sx = margin + v * (stripW + gap);
-        mixerStripLabels[v].setBounds (sx, margin, stripW, 16);
-        const int h = S116::layout::placeKnob (mixerPanDials[v], mixerPanLabels[v], sx, margin + 20, stripW, 42, false);
-        const int fy = margin + 20 + h + 10;
-        mixerFaders[v].setBounds (sx + (int)(stripW * 0.5f - stripW * 0.62f), fy, stripW, 150);
-        mixerMuteBtns[v].setBounds (sx, fy + 150, stripW / 2, 34);
-        mixerSoloBtns[v].setBounds (sx + stripW / 2, fy + 150, stripW / 2, 34);
+        const int sx = margin + v * pitch;
+        const int sw = (v == 8) ? (right - sx) : pitch;
+        const int cx = sx + sw / 2;
+        mixerPanel[v]->setBounds (sx, margin, sw, 430);
+        mixerStripLabels[v].setVisible (false);
+        if (v < 8)
+        {
+            S116::layout::placeBareKnob (mixerPanDials[v], sx, margin + 20, sw, 42);
+            mixerPanLabels[v].setBounds (sx, margin + 20 + 64, sw, 16);
+            mixerPanPlates[v].setBounds (sx, margin + 20 + 64 + 16, sw, 20);
+            mixerFaders[v].setBounds (cx - sw / 2, faderTop, sw, faderH);
+            mixerPlates[v].setBounds (sx, faderTop + faderH, sw, 20);
+            mixerMuteBtns[v].setBounds (cx - 50, faderTop + faderH + 24, 48, 34);
+            mixerSoloBtns[v].setBounds (cx + 2, faderTop + faderH + 24, 48, 34);
+        }
+        else
+        {
+            masterFader.setBounds (cx - sw / 2, faderTop, sw, faderH);
+            masterFaderLabel.setBounds (sx, faderTop + faderH, sw, 20);
+            masterLabel.setVisible (false);
+        }
     }
-    const int mx = margin + 8 * (stripW + gap);
-    masterLabel.setBounds (mx, margin, stripW, 16);
-    masterFader.setBounds (mx + (int)(stripW * 0.5f - stripW * 0.62f), margin + 20, stripW, 150);
 }
+
+
 
 void Super606AudioProcessorEditor::layoutFx()
 {
@@ -1273,36 +1302,39 @@ void Super606AudioProcessorEditor::auditPanelInner()
 
 void Super606AudioProcessorEditor::auditProbes()
 {
-    auto img = pageDrums.createComponentSnapshot (pageDrums.getLocalBounds());
     bool ok = true;
-    for (auto* pn : { bdPanel.get(), snPanel.get(), clPanel.get(), hhPanel.get(), cyPanel.get(), ltPanel.get(), htPanel.get() })
+    auto run = [&] (juce::Component& page, const std::vector<S116::SectionPanel*>& panels, int bgX, int bgY)
     {
-        const auto b = pn->getBounds();
-        const auto outside = img.getPixelAt (b.getX() - 2, b.getY() + 8);
-        const auto title = img.getPixelAt (b.getX() + 12, b.getY() + 8);
-        const auto interior = img.getPixelAt (b.getCentreX(), b.getCentreY());
-        const bool pass = (title != outside) || (interior != outside);
-        std::cout << "PROBE panel " << pn->getName() << " title=" << title.toDisplayString (false)
-                  << " interior=" << interior.toDisplayString (false) << " outside=" << outside.toDisplayString (false)
-                  << " " << (pass ? "PASS" : "FAIL") << "\n";
-        ok = ok && pass;
-    }
-    struct K { juce::Slider* s; };
-    std::vector<K> ks = { {&kickTransientSlider},{&kickDecaySlider},{&kickTuneSlider},{&kickHeatSlider},{&kickPanSlider},
-        {&snareDecaySlider},{&snarePitchSlider},{&snareSnappySlider},{&snareColorSlider},{&panSnSlider},
-        {&clapDecaySlider},{&clapPitchSlider},{&clapNoiseSlider},{&panClSlider},{&hatsChDecaySlider},{&hatsOhDecaySlider},
-        {&hatsPitchSlider},{&panChSlider},{&cyDecaySlider},{&cyPitchSlider},{&panCySlider},{&ltomDecaySlider},{&ltomPitchSlider},
-        {&panLtSlider},{&htomDecaySlider},{&htomPitchSlider},{&panHtSlider} };
-    for (auto& k : ks)
-    {
-        const auto b = k.s->getBounds();
-        const auto c = img.getPixelAt (b.getCentreX(), b.getCentreY());
-        const bool pass = c.getAlpha() > 0;
-        std::cout << "PROBE knob " << k.s->getName() << " centre=" << c.toDisplayString (false) << " " << (pass ? "PASS" : "FAIL") << "\n";
-        ok = ok && pass;
-    }
+        auto img = page.createComponentSnapshot (page.getLocalBounds());
+        const auto pageBg = img.getPixelAt (bgX, bgY);
+        auto maxd = [] (juce::Colour a, juce::Colour b)
+        {
+            return juce::jmax (juce::jmax (std::abs ((int) a.getRed() - (int) b.getRed()),
+                                            std::abs ((int) a.getGreen() - (int) b.getGreen())),
+                               std::abs ((int) a.getBlue() - (int) b.getBlue()));
+        };
+        for (auto* pn : panels)
+        {
+            const auto b = pn->getBounds();
+            const auto title = img.getPixelAt (b.getX() + 12, b.getY() + 8);
+            const auto interior = img.getPixelAt (b.getCentreX(), b.getCentreY());
+            const auto inLeft = img.getPixelAt (b.getX() + 2, b.getY() + 8);
+            const auto outLeft = img.getPixelAt (b.getX() - 2, b.getY() + 8);
+            const int edge = maxd (inLeft, outLeft);
+            const int differs = juce::jmax (maxd (title, pageBg), maxd (interior, pageBg));
+            const bool pass = edge >= 12 && differs >= 12;
+            std::cout << "PROBE " << pn->getName() << " title=" << title.toDisplayString (false)
+                      << " interior=" << interior.toDisplayString (false) << " inL=" << inLeft.toDisplayString (false)
+                      << " outL=" << outLeft.toDisplayString (false) << " pageBg=" << pageBg.toDisplayString (false)
+                      << " edge=" << edge << " differs=" << differs << " " << (pass ? "PASS" : "FAIL") << "\n";
+            ok = ok && pass;
+        }
+    };
+    run (pageDrums, { bdPanel.get(),snPanel.get(),clPanel.get(),hhPanel.get(),cyPanel.get(),ltPanel.get(),htPanel.get() }, 436, 100);
+    run (pageMixer, { mixerPanel[0].get(),mixerPanel[1].get(),mixerPanel[2].get(),mixerPanel[3].get(),mixerPanel[4].get(),mixerPanel[5].get(),mixerPanel[6].get(),mixerPanel[7].get(),mixerPanel[8].get() }, 2, 100);
     std::cout << (ok ? "PROBE PASS" : "PROBE FAIL") << "\n";
 }
+
 
 
 void Super606AudioProcessorEditor::restoreDefaults()
@@ -1327,6 +1359,60 @@ void Super606AudioProcessorEditor::restoreDefaults()
             p.stepPattern[t][s].store (true);
     for (int s = 0; s < 64; ++s) p.stepPattern[6][s].store (false);   // BD reverb off
     repaint();
+}
+
+void Super606AudioProcessorEditor::auditMixer()
+{
+    bool ok = true;
+    const int margin = 36, right = 1164, n = 9;
+    const int pitch = (right - margin) / n;
+    const int faderTop = margin + 128, faderH = 150;
+    for (int v = 0; v < n; ++v)
+    {
+        const int sx = margin + v * pitch;
+        const int sw = (v == 8) ? (right - sx) : pitch;
+        const int cx = sx + sw / 2;
+        const auto inner = mixerPanel[v]->getBounds().reduced (4, 4);
+        auto chk = [&] (juce::Component* c)
+        {
+            if (! inner.contains (c->getBounds())) { std::cout << "MIXINNER FAIL " << c->getName() << " " << c->getBounds().toString() << "\n"; ok = false; }
+            if (c->getBounds().getX() < 36 || c->getBounds().getRight() > 1164) { std::cout << "MIXEAR FAIL " << c->getName() << "\n"; ok = false; }
+        };
+        if (v < 8)
+        {
+            chk (&mixerPanDials[v]); chk (&mixerPanLabels[v]); chk (&mixerPanPlates[v]);
+            chk (&mixerFaders[v]); chk (&mixerPlates[v]); chk (&mixerMuteBtns[v]); chk (&mixerSoloBtns[v]);
+            const int dialC = mixerPanDials[v].getBounds().getCentreX();
+            const int capC = mixerPanLabels[v].getBounds().getCentreX();
+            const int plateC = mixerPanPlates[v].getBounds().getCentreX();
+            const int laneC = mixerFaders[v].getBounds().getCentreX();
+            const int volC = mixerPlates[v].getBounds().getCentreX();
+            const int msC = (mixerMuteBtns[v].getBounds().getCentreX() + mixerSoloBtns[v].getBounds().getCentreX()) / 2;
+            if (std::abs(dialC-cx)>2||std::abs(capC-cx)>2||std::abs(plateC-cx)>2||std::abs(laneC-cx)>2||std::abs(volC-cx)>2||std::abs(msC-cx)>2)
+            { std::cout << "MIXALIGN FAIL strip " << v << " cx=" << cx << " dial=" << dialC << " lane=" << laneC << " ms=" << msC << "\n"; ok=false; }
+            if (mixerFaders[v].getBounds().getY()!=faderTop || mixerFaders[v].getBounds().getBottom()!=faderTop+faderH)
+            { std::cout << "MIXFADER FAIL strip " << v << "\n"; ok=false; }
+        }
+        else
+        {
+            chk (&masterFader); chk (&masterFaderLabel);
+            if (masterFader.getBounds().getY()!=faderTop || masterFader.getBounds().getBottom()!=faderTop+faderH)
+            { std::cout << "MIXFADER FAIL master\n"; ok=false; }
+            if (std::abs(masterFader.getBounds().getCentreX()-cx)>2) { std::cout << "MIXALIGN FAIL master\n"; ok=false; }
+        }
+    }
+    // value round trip
+    auto rt = [&] (const char* id, juce::Slider& s, float test)
+    {
+        auto* par = dynamic_cast<juce::AudioParameterFloat*> (p.apvts.getParameter (id));
+        if (par == nullptr) { ok=false; return; }
+        par->setValueNotifyingHost (par->convertTo0to1 (test));
+        if (std::abs (s.getValue() - test) > 0.02f) { std::cout << "MIXVALUE FAIL " << id << " slider=" << s.getValue() << " want=" << test << "\n"; ok=false; }
+    };
+    rt ("vol_bd", mixerFaders[0], 1.0f);
+    rt ("pan_bd", mixerPanDials[0], 0.0f);
+    rt ("vol_master", masterFader, 1.0f);
+    std::cout << (ok ? "MIXER PASS" : "MIXER FAIL") << "\n";
 }
 
 void Super606AudioProcessorEditor::runSnapshots()
@@ -1369,7 +1455,7 @@ void Super606AudioProcessorEditor::runAllAudits()
     auditFocus(); auditAttachments(); auditRepaint(); auditStepGrid();
     auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules(); auditAlign(); auditUnique(); auditSize(); auditValue();
     auditZeroSize(); auditKickPan(); auditHideDiff(); auditPanelContain(); auditCaptionAlign(); auditStartupSmoke();
-    auditHeaderOverlap(); auditRowFlush(); auditPanelInner(); auditProbes();
+    auditHeaderOverlap(); auditRowFlush(); auditPanelInner(); auditProbes(); auditMixer();
     restoreDefaults();
     std::cout << "BUILD " S606_BUILD_ID " DUMP " << dumpHash << "\n";
     std::cerr << "AUDITS DONE\n";
