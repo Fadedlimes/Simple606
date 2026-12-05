@@ -310,7 +310,10 @@ public:
     void dumpBounds(const juce::String& path);
     void auditZeroSize();
     void auditKickPan();
-    void auditRefRender();
+    void auditHideDiff();
+    void auditPanelContain();
+    void auditCaptionAlign();
+    void auditStartupSmoke();
     void runSnapshots();
     void runAllAudits();
 #endif

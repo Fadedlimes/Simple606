@@ -27,6 +27,18 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     for (int i = 0; i < 6; ++i)
         pages[i]->setName ("PAGE " + juce::String (i));
 
+    bdPanel = std::make_unique<S116::SectionPanel> ("BASS DRUM"); bdPanel->setCompactPadding(true);
+    snPanel = std::make_unique<S116::SectionPanel> ("SNARE"); snPanel->setCompactPadding(true);
+    clPanel = std::make_unique<S116::SectionPanel> ("CLAP"); clPanel->setCompactPadding(true);
+    hhPanel = std::make_unique<S116::SectionPanel> ("HI-HATS"); hhPanel->setCompactPadding(true);
+    cyPanel = std::make_unique<S116::SectionPanel> ("CYMBAL"); cyPanel->setCompactPadding(true);
+    ltPanel = std::make_unique<S116::SectionPanel> ("LOW TOM"); ltPanel->setCompactPadding(true);
+    htPanel = std::make_unique<S116::SectionPanel> ("HIGH TOM"); htPanel->setCompactPadding(true);
+    pageDrums.addAndMakeVisible (*bdPanel); pageDrums.addAndMakeVisible (*snPanel); pageDrums.addAndMakeVisible (*clPanel);
+    pageDrums.addAndMakeVisible (*hhPanel); pageDrums.addAndMakeVisible (*cyPanel); pageDrums.addAndMakeVisible (*ltPanel); pageDrums.addAndMakeVisible (*htPanel);
+    for (auto* pn : { bdPanel.get(), snPanel.get(), clPanel.get(), hhPanel.get(), cyPanel.get(), ltPanel.get(), htPanel.get() })
+        pn->setInterceptsMouseClicks (false, false);
+
     // header
     header.setLogo ("S", "-", "606");
     addAndMakeVisible (header);
@@ -66,6 +78,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     setupKnob (pageDrums, kickDecaySlider,     kickDecayLabel,     "DECAY",  kickDecayAtt,     "kick_decay");
     setupKnob (pageDrums, kickTuneSlider,      kickTuneLabel,      "TUNE",   kickTuneAtt,      "kick_tune");
     setupKnob (pageDrums, kickHeatSlider,      kickHeatLabel,      "HEAT",   kickHeatAtt,      "kick_heat");
+    setupKnob (pageDrums, kickPanSlider,       kickPanLabel,       "PAN",    kickPanAtt,       "pan_bd");
     setupKnob (pageDrums, kickPanSlider,       kickPanLabel,       "PAN",    kickPanAtt,       "pan_bd");
     setupKnob (pageDrums, snareDecaySlider,    snareDecayLabel,    "DECAY",  snareDecayAtt,    "snare_decay");
     setupKnob (pageDrums, snarePitchSlider,    snarePitchLabel,    "PITCH",  snarePitchAtt,    "snare_pitch");
@@ -433,41 +446,45 @@ void Super606AudioProcessorEditor::layoutHeader()
 
 void Super606AudioProcessorEditor::layoutDrums()
 {
-    const int W = getWidth();
-    const int margin = 36;
-    struct K { juce::Slider* s; juce::Label* l; };
-    std::vector<K> row1 = {
-        { &kickTransientSlider, &kickTransientLabel }, { &kickDecaySlider, &kickDecayLabel },
-        { &kickTuneSlider, &kickTuneLabel }, { &kickHeatSlider, &kickHeatLabel },
-        { &snareDecaySlider, &snareDecayLabel }, { &snarePitchSlider, &snarePitchLabel },
-        { &snareSnappySlider, &snareSnappyLabel }, { &snareColorSlider, &snareColorLabel },
-        { &panSnSlider, &panSnLabel },
-        { &clapDecaySlider, &clapDecayLabel }, { &clapPitchSlider, &clapPitchLabel },
-        { &clapNoiseSlider, &clapNoiseLabel }, { &panClSlider, &panClLabel }
-    };
-    std::vector<K> row2 = {
-        { &hatsChDecaySlider, &hatsChDecayLabel }, { &hatsOhDecaySlider, &hatsOhDecayLabel },
-        { &hatsPitchSlider, &hatsPitchLabel }, { &panChSlider, &panChLabel },
-        { &cyDecaySlider, &cyDecayLabel }, { &cyPitchSlider, &cyPitchLabel }, { &panCySlider, &panCyLabel },
-        { &ltomDecaySlider, &ltomDecayLabel }, { &ltomPitchSlider, &ltomPitchLabel }, { &panLtSlider, &panLtLabel },
-        { &htomDecaySlider, &htomDecayLabel }, { &htomPitchSlider, &htomPitchLabel }, { &panHtSlider, &panHtLabel }
-    };
-    const int topW = W - 2 * margin;
-    auto placeRow = [&] (std::vector<K>& row, int y)
+    if (!bdPanel || !snPanel || !clPanel || !hhPanel || !cyPanel || !ltPanel || !htPanel) return;
+    const int margin = 36, gap = 10;
+    auto panel = [&] (S116::SectionPanel& pn, int x, int y, int w, int h,
+                      std::vector<juce::Slider*> sl, std::vector<juce::Label*> lb,
+                      juce::TextButton* t)
     {
-        const int n = (int) row.size();
-        const int cellW = topW / n;
-        for (int i = 0; i < n; ++i)
+        pn.setBounds (x, y, w, h);
+        const int pad = 4;
+        for (int i = 0; i < (int) sl.size(); ++i)
         {
-            const int cx = margin + i * cellW;
-            const int h = S116::layout::placeBareKnob (*row[(size_t) i].s, cx, y + 40, cellW, 42);
-            row[(size_t) i].l->setBounds (cx, y + 40 + h + 4, cellW, 16);
+            const int cx = x + pad + i * 77;
+            S116::layout::placeBareKnob (*sl[(size_t) i], cx, y + 40, 77, 42);
+            lb[(size_t) i]->setBounds (cx, y + 40 + 64 + 4, 77, 16);
         }
+        if (t != nullptr) t->setBounds (x + pad, y + h - 40, 96, 34);
     };
-    placeRow (row1, margin);
-    placeRow (row2, margin + 200);
-    kick608Toggle.setBounds (margin, margin + 40 + 64 + 26, 96, 34);
+    const int wBD = 5 * 77 + 8, wSN = 5 * 77 + 8, wCL = 4 * 77 + 8;
+    panel (*bdPanel, margin, margin, wBD, 190,
+           { &kickTransientSlider,&kickDecaySlider,&kickTuneSlider,&kickHeatSlider,&kickPanSlider },
+           { &kickTransientLabel,&kickDecayLabel,&kickTuneLabel,&kickHeatLabel,&kickPanLabel }, &kick608Toggle);
+    panel (*snPanel, margin + wBD + gap, margin, wSN, 150,
+           { &snareDecaySlider,&snarePitchSlider,&snareSnappySlider,&snareColorSlider,&panSnSlider },
+           { &snareDecayLabel,&snarePitchLabel,&snareSnappyLabel,&snareColorLabel,&panSnLabel }, nullptr);
+    panel (*clPanel, margin + wBD + wSN + 2 * gap, margin, wCL, 150,
+           { &clapDecaySlider,&clapPitchSlider,&clapNoiseSlider,&panClSlider },
+           { &clapDecayLabel,&clapPitchLabel,&clapNoiseLabel,&panClLabel }, nullptr);
+    const int r2 = margin + 190 + gap;
+    const int wHH = 4 * 77 + 8, wCY = 3 * 77 + 8, wLT = 3 * 77 + 8, wHT = 3 * 77 + 8;
+    panel (*hhPanel, margin, r2, wHH, 150,
+           { &hatsChDecaySlider,&hatsOhDecaySlider,&hatsPitchSlider,&panChSlider },
+           { &hatsChDecayLabel,&hatsOhDecayLabel,&hatsPitchLabel,&panChLabel }, nullptr);
+    panel (*cyPanel, margin + wHH + gap, r2, wCY, 150,
+           { &cyDecaySlider,&cyPitchSlider,&panCySlider }, { &cyDecayLabel,&cyPitchLabel,&panCyLabel }, nullptr);
+    panel (*ltPanel, margin + wHH + wCY + 2 * gap, r2, wLT, 150,
+           { &ltomDecaySlider,&ltomPitchSlider,&panLtSlider }, { &ltomDecayLabel,&ltomPitchLabel,&panLtLabel }, nullptr);
+    panel (*htPanel, margin + wHH + wCY + wLT + 3 * gap, r2, wHT, 150,
+           { &htomDecaySlider,&htomPitchSlider,&panHtSlider }, { &htomDecayLabel,&htomPitchLabel,&panHtLabel }, nullptr);
 }
+
 
 void Super606AudioProcessorEditor::layoutPads()
 {
@@ -556,6 +573,7 @@ void Super606AudioProcessorEditor::layoutFx()
 
 void Super606AudioProcessorEditor::layoutSettings()
 {
+    if (!chassisCombo || !themeColorCombo || !accentColorCombo) return;
     const int W = getWidth();
     const int margin = 36, gap = 10;
     const int colW = (W - 2 * margin - 2 * gap) / 3;
@@ -856,39 +874,99 @@ void Super606AudioProcessorEditor::auditKickPan()
               << " text=" << kickPanLabel.getText() << "\n";
 }
 
-void Super606AudioProcessorEditor::auditRefRender()
+void Super606AudioProcessorEditor::auditHideDiff()
 {
-    auto pageImg = pageDrums.createComponentSnapshot (pageDrums.getLocalBounds());
+    auto base = pageDrums.createComponentSnapshot (pageDrums.getLocalBounds());
     bool ok = true;
-    std::function<void (juce::Component*, const juce::String&, int, int)> rec =
-        [&] (juce::Component* parent, const juce::String& label, int offX, int offY)
+    std::function<void (juce::Component*, const juce::String&)> rec =
+        [&] (juce::Component* parent, const juce::String& label)
     {
         for (int i = 0; i < parent->getNumChildComponents(); ++i)
         {
             auto* c = parent->getChildComponent (i);
-            const int ax = offX + c->getBounds().getX(), ay = offY + c->getBounds().getY();
             if (c->isShowing() && c->getWidth() > 0 && c->getHeight() > 0)
             {
-                auto child = c->createComponentSnapshot (c->getLocalBounds());
-                int match = 0, total = 0;
-                for (int y = 0; y < child.getHeight(); ++y)
-                    for (int x = 0; x < child.getWidth(); ++x)
+                c->setVisible (false);
+                auto without = pageDrums.createComponentSnapshot (pageDrums.getLocalBounds());
+                c->setVisible (true);
+                const auto b = c->getBounds();
+                int changed = 0, total = 0;
+                for (int y = b.getY(); y < b.getBottom(); ++y)
+                    for (int x = b.getX(); x < b.getRight(); ++x)
                     {
-                        const auto cp = child.getPixelAt (x, y);
-                        const auto pp = pageImg.getPixelAt (ax + x, ay + y);
-                        if (cp.getAlpha() == 0 || cp == pp) ++match;
+                        const auto p1 = base.getPixelAt (x, y);
+                        const auto p2 = without.getPixelAt (x, y);
+                        const int d = std::abs ((int) p1.getRed() - (int) p2.getRed())
+                                    + std::abs ((int) p1.getGreen() - (int) p2.getGreen())
+                                    + std::abs ((int) p1.getBlue() - (int) p2.getBlue());
+                        if (d > 12) ++changed;
                         ++total;
                     }
-                const float frac = total > 0 ? (float) match / (float) total : 1.0f;
-                if (frac < 0.95f)
-                { std::cout << "REF FAIL " << label << "/" << c->getName() << " match=" << juce::String (frac, 3) << "\n"; ok = false; }
+                const float frac = total > 0 ? (float) changed / (float) total : 0.0f;
+                const float thr = dynamic_cast<juce::Label*> (c) != nullptr ? 0.01f : 0.05f;
+                const bool pass = frac >= thr;
+                if (!pass) ok = false;
+                std::cout << "HIDE " << label << "/" << c->getName() << " "
+                          << juce::String (frac * 100.0f, 1) << "% (thr " << juce::String (thr * 100.0f, 0)
+                          << "%) " << (pass ? "PASS" : "FAIL") << "\n";
             }
-            rec (c, label + "/" + (c->getName().isNotEmpty() ? c->getName() : juce::String ("?")), ax, ay);
+            rec (c, label + "/" + (c->getName().isNotEmpty() ? c->getName() : juce::String ("?")));
         }
     };
-    rec (&pageDrums, "DRUMS", 0, 0);
-    std::cout << (ok ? "REF PASS" : "REF FAIL") << "\n";
+    rec (&pageDrums, "DRUMS");
+    std::cout << (ok ? "HIDE PASS" : "HIDE FAIL") << "\n";
 }
+
+void Super606AudioProcessorEditor::auditPanelContain()
+{
+    struct Row { S116::SectionPanel* p; std::vector<juce::Slider*> sl; };
+    Row rows[] = {
+        { bdPanel.get(), { &kickTransientSlider,&kickDecaySlider,&kickTuneSlider,&kickHeatSlider,&kickPanSlider } },
+        { snPanel.get(), { &snareDecaySlider,&snarePitchSlider,&snareSnappySlider,&snareColorSlider,&panSnSlider } },
+        { clPanel.get(), { &clapDecaySlider,&clapPitchSlider,&clapNoiseSlider,&panClSlider } },
+        { hhPanel.get(), { &hatsChDecaySlider,&hatsOhDecaySlider,&hatsPitchSlider,&panChSlider } },
+        { cyPanel.get(), { &cyDecaySlider,&cyPitchSlider,&panCySlider } },
+        { ltPanel.get(), { &ltomDecaySlider,&ltomPitchSlider,&panLtSlider } },
+        { htPanel.get(), { &htomDecaySlider,&htomPitchSlider,&panHtSlider } }
+    };
+    bool ok = true;
+    for (auto& r : rows)
+        for (auto* s : r.sl)
+            if (! r.p->getBounds().contains (s->getBounds()))
+            { std::cout << "CONTAIN FAIL " << s->getName() << " not in panel " << r.p->getBounds().toString() << "\n"; ok = false; }
+    std::cout << (ok ? "CONTAIN PASS" : "CONTAIN FAIL") << "\n";
+}
+
+void Super606AudioProcessorEditor::auditCaptionAlign()
+{
+    struct P { juce::Slider* s; juce::Label* l; };
+    P ps[] = {
+        { &kickTransientSlider,&kickTransientLabel },{ &kickDecaySlider,&kickDecayLabel },{ &kickTuneSlider,&kickTuneLabel },
+        { &kickHeatSlider,&kickHeatLabel },{ &kickPanSlider,&kickPanLabel },{ &snareDecaySlider,&snareDecayLabel },
+        { &snarePitchSlider,&snarePitchLabel },{ &snareSnappySlider,&snareSnappyLabel },{ &snareColorSlider,&snareColorLabel },
+        { &panSnSlider,&panSnLabel },{ &clapDecaySlider,&clapDecayLabel },{ &clapPitchSlider,&clapPitchLabel },
+        { &clapNoiseSlider,&clapNoiseLabel },{ &panClSlider,&panClLabel },{ &hatsChDecaySlider,&hatsChDecayLabel },
+        { &hatsOhDecaySlider,&hatsOhDecayLabel },{ &hatsPitchSlider,&hatsPitchLabel },{ &panChSlider,&panChLabel },
+        { &cyDecaySlider,&cyDecayLabel },{ &cyPitchSlider,&cyPitchLabel },{ &panCySlider,&panCyLabel },
+        { &ltomDecaySlider,&ltomDecayLabel },{ &ltomPitchSlider,&ltomPitchLabel },{ &panLtSlider,&panLtLabel },
+        { &htomDecaySlider,&htomDecayLabel },{ &htomPitchSlider,&htomPitchLabel },{ &panHtSlider,&panHtLabel }
+    };
+    bool ok = true;
+    for (auto& p : ps)
+        if (std::abs (p.s->getBounds().getCentreX() - p.l->getBounds().getCentreX()) > 2)
+        { std::cout << "CAPTION FAIL " << p.l->getName() << "\n"; ok = false; }
+    std::cout << (ok ? "CAPTION PASS" : "CAPTION FAIL") << "\n";
+}
+
+void Super606AudioProcessorEditor::auditStartupSmoke()
+{
+    setSize (1200, 560); resized();
+    setSize (1600, 800); resized();
+    setSize (2250, 1080); resized();
+    setSize (1200, 560); resized();
+    std::cout << "STARTUP SMOKE PASS\n";
+}
+
 
 void Super606AudioProcessorEditor::auditOverlap()
 {
@@ -898,6 +976,8 @@ void Super606AudioProcessorEditor::auditOverlap()
             {
                 auto* a = page->getChildComponent (i);
                 auto* b = page->getChildComponent (j);
+                if (dynamic_cast<S116::SectionPanel*> (a) != nullptr || dynamic_cast<S116::SectionPanel*> (b) != nullptr)
+                    continue;
                 if (a->isVisible() && b->isVisible() && a->getBounds().intersects (b->getBounds()))
                     std::cerr << "FAIL overlap " << a->getName() << " vs " << b->getName() << "\n";
             }
@@ -1141,7 +1221,7 @@ void Super606AudioProcessorEditor::runAllAudits()
     auditBounds(); auditOverlap(); auditContainment(); auditEarOpening();
     auditFocus(); auditAttachments(); auditRepaint(); auditStepGrid();
     auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules(); auditAlign(); auditUnique(); auditSize(); auditValue();
-    auditZeroSize(); auditKickPan(); auditRefRender();
+    auditZeroSize(); auditKickPan(); auditHideDiff(); auditPanelContain(); auditCaptionAlign(); auditStartupSmoke();
     std::cerr << "AUDITS DONE\n";
 }
 #endif
