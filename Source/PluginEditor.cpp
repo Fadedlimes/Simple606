@@ -349,7 +349,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     savePresetBtn.onClick = [this] { savePreset(); };
     loadPresetBtn.onClick = [this] { loadPreset(); };
     pageSettings.addAndMakeVisible (savePresetBtn); pageSettings.addAndMakeVisible (loadPresetBtn);
-    versionLabel.setText ("Simple 606 v1.0", juce::dontSendNotification);
+    versionLabel.setText ("Simple 606 v1.1", juce::dontSendNotification);
     versionLabel.getProperties().set ("style", "caption");
     pageSettings.addAndMakeVisible (versionLabel);
 
