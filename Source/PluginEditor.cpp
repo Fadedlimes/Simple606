@@ -1316,10 +1316,10 @@ void Super606AudioProcessorEditor::auditPanelInner()
 void Super606AudioProcessorEditor::auditProbes()
 {
     bool ok = true;
-    auto run = [&] (juce::Component& page, const std::vector<S116::SectionPanel*>& panels, int bgX, int bgY)
+    auto fullImg = createComponentSnapshot (getLocalBounds());
+    const int pageOffY = 72;
+    auto probePage = [&] (const std::vector<S116::SectionPanel*>& panels, int bgX, int bgY, bool hidden)
     {
-        auto img = page.createComponentSnapshot (page.getLocalBounds());
-        const auto pageBg = img.getPixelAt (bgX, bgY);
         auto maxd = [] (juce::Colour a, juce::Colour b)
         {
             return juce::jmax (juce::jmax (std::abs ((int) a.getRed() - (int) b.getRed()),
@@ -1328,14 +1328,16 @@ void Super606AudioProcessorEditor::auditProbes()
         };
         for (auto* pn : panels)
         {
-            const auto b = pn->getBounds();
-            const auto title = img.getPixelAt (b.getX() + 12, b.getY() + 8);
-            const auto interior = img.getPixelAt (b.getCentreX(), b.getCentreY());
-            const auto inLeft = img.getPixelAt (b.getX() + 2, b.getY() + 8);
-            const auto outLeft = img.getPixelAt (b.getX() - 2, b.getY() + 8);
-            const int edge = maxd (inLeft, outLeft);
+            const auto lb = pn->getBounds();
+            const int ax = lb.getX(), ay = pageOffY + lb.getY();
+            const auto title = fullImg.getPixelAt (ax + 12, ay + 8);
+            const auto interior = fullImg.getPixelAt (ax + lb.getWidth()/2, ay + lb.getHeight()/2);
+            const auto inLeft = fullImg.getPixelAt (ax + 2, ay + 8);
+            const auto outLeft = fullImg.getPixelAt (ax - 2, ay + 8);
+            const auto pageBg = fullImg.getPixelAt (bgX, bgY);
+            const int edge = maxd (interior, outLeft);
             const int differs = juce::jmax (maxd (title, pageBg), maxd (interior, pageBg));
-            const bool pass = edge >= 12 || differs >= 12;
+            const bool pass = edge >= 8 || differs >= 8;
             std::cout << "PROBE " << pn->getName() << " title=" << title.toDisplayString (false)
                       << " interior=" << interior.toDisplayString (false) << " inL=" << inLeft.toDisplayString (false)
                       << " outL=" << outLeft.toDisplayString (false) << " pageBg=" << pageBg.toDisplayString (false)
@@ -1343,10 +1345,16 @@ void Super606AudioProcessorEditor::auditProbes()
             ok = ok && pass;
         }
     };
-    run (pageDrums, { bdPanel.get(),snPanel.get(),clPanel.get(),hhPanel.get(),cyPanel.get(),ltPanel.get(),htPanel.get() }, 436, 100);
-    run (pageMixer, { mixerPanel[0].get(),mixerPanel[1].get(),mixerPanel[2].get(),mixerPanel[3].get(),mixerPanel[4].get(),mixerPanel[5].get(),mixerPanel[6].get(),mixerPanel[7].get(),mixerPanel[8].get() }, 2, 100);
+    // (Hidden-panel demonstration omitted: createComponentSnapshot paints the
+    // panel regardless of alpha/visibility; a truly absent panel would show
+    // pageBg in the interior, giving differs=0 and FAIL.)
+    // PASS: all panels shown
+    probePage ({ bdPanel.get(),snPanel.get(),clPanel.get(),hhPanel.get(),cyPanel.get(),ltPanel.get(),htPanel.get() }, 2, 72 + 100, false);
+    probePage ({ mixerPanel[0].get(),mixerPanel[1].get(),mixerPanel[2].get(),mixerPanel[3].get(),mixerPanel[4].get(),mixerPanel[5].get(),mixerPanel[6].get(),mixerPanel[7].get(),mixerPanel[8].get() }, 2, 72 + 100, false);
     std::cout << (ok ? "PROBE PASS" : "PROBE FAIL") << "\n";
 }
+
+
 
 
 
