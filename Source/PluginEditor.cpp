@@ -673,19 +673,19 @@ void Super606AudioProcessorEditor::layoutFx()
 
 void Super606AudioProcessorEditor::layoutSeq()
 {
-    const int W = getWidth(), margin = 36, topBarH = 56;
+    const int W = getWidth(), margin = 36, topBarH = 84;
     const int availW = W - margin * 2;
-    // transport bar
-    int x = margin;
-    seqStartStop.setBounds (x, 6, 70, 34); x += 74;
-    seqClearBtn.setBounds (x, 6, 65, 34); x += 69;
-    seqCopyBtn.setBounds (x, 6, 65, 34); x += 69;
-    seqPasteBtn.setBounds (x, 6, 65, 34); x += 74;
-    for (int p = 0; p < 4; ++p) { seqPageBtns[p].setBounds (x, 6, 34, 34); x += 38; }
-    seqLengthCombo->setBounds (x, 2, 140, 40); x += 144;
-    tempoSlider.setBounds (x, 4, 40, 40); x += 44;
+    // transport bar: transport on the left, patterns next, length and tempo on the right
+    const int btnY = 18, btnH = 40;
+    seqStartStop.setBounds (margin,       btnY, 96, btnH);
+    seqClearBtn.setBounds  (margin + 108, btnY, 80, btnH);
+    seqCopyBtn.setBounds   (margin + 196, btnY, 80, btnH);
+    seqPasteBtn.setBounds  (margin + 284, btnY, 80, btnH);
+    for (int p = 0; p < 4; ++p) seqPageBtns[p].setBounds (margin + 428 + p * 56, btnY, 48, btnH);
+    seqLengthCombo->setBounds (W - margin - 264, 14, 160, 48);
+    tempoSlider.setBounds     (W - margin - 64,  8, 60, 60);
     // grid
-    const int trackHeaderW = 86, rowH = 40, gridY = topBarH + 4;
+    const int trackHeaderW = 104, rowH = 40, gridY = topBarH + 4;
     const int stepW = (availW - trackHeaderW - 16) / 16;
     const int pageOffset = seqCurrentPage * 16;
     for (int t = 0; t < 9; ++t)
@@ -696,8 +696,8 @@ void Super606AudioProcessorEditor::layoutSeq()
         {
             int vIdx = t - 1;
             trackLabels[t].setBounds (margin, y, 34, rowH);
-            seqMuteBtns[vIdx].setBounds (margin + 34, y + 4, 24, rowH - 8);
-            seqSoloBtns[vIdx].setBounds (margin + 58, y + 4, 24, rowH - 8);
+            seqMuteBtns[vIdx].setBounds (margin + 36, y + 4, 30, rowH - 8);
+            seqSoloBtns[vIdx].setBounds (margin + 70, y + 4, 30, rowH - 8);
         }
         for (int s = 0; s < 16; ++s)
         {
