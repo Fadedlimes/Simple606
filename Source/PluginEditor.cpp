@@ -364,6 +364,14 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     syncStepButtons();
 }
 
+void Super606AudioProcessorEditor::syncStepButtons()
+{
+    const int pageOffset = seqCurrentPage * 16;
+    for (int t = 0; t < 9; ++t)
+        for (int s = 0; s < 16; ++s)
+            stepButtons[t][s].setToggleState (p.stepPattern[t][pageOffset + s].load(), juce::dontSendNotification);
+}
+
 Super606AudioProcessorEditor::~Super606AudioProcessorEditor()
 {
     setLookAndFeel (nullptr);
@@ -1549,44 +1557,77 @@ void Super606AudioProcessorEditor::auditClicks()
 {
     setPage (2);
     bool ok = true;
-    // Transport
-    std::cout << "CLICK START/STOP visible=" << seqStartStop.isVisible() << " enabled=" << seqStartStop.isEnabled()
-              << " onClick=" << (seqStartStop.onClick ? "set" : "NULL") << "\n";
-    std::cout << "CLICK CLEAR visible=" << seqClearBtn.isVisible() << " enabled=" << seqClearBtn.isEnabled()
-              << " onClick=" << (seqClearBtn.onClick ? "set" : "NULL") << "\n";
-    std::cout << "CLICK COPY visible=" << seqCopyBtn.isVisible() << " enabled=" << seqCopyBtn.isEnabled()
-              << " onClick=" << (seqCopyBtn.onClick ? "set" : "NULL") << "\n";
-    std::cout << "CLICK PASTE visible=" << seqPasteBtn.isVisible() << " enabled=" << seqPasteBtn.isEnabled()
-              << " onClick=" << (seqPasteBtn.onClick ? "set" : "NULL") << "\n";
-    for (int i = 0; i < 4; ++i)
-        std::cout << "CLICK PAGE" << (i+1) << " visible=" << seqPageBtns[i].isVisible() << " enabled=" << seqPageBtns[i].isEnabled()
-                  << " onClick=" << (seqPageBtns[i].onClick ? "set" : "NULL") << "\n";
-    for (int v = 0; v < 8; ++v)
-        std::cout << "CLICK M" << v << " visible=" << seqMuteBtns[v].isVisible() << " enabled=" << seqMuteBtns[v].isEnabled()
-                  << " attached=" << (seqMuteAtts[v] != nullptr ? "yes" : "no") << "\n";
-    // M/S buttons intercept clicks?
-    bool a,b; seqMuteBtns[0].getInterceptsMouseClicks (a,b); std::cout << "CLICK M0 interceptsMouseClicks=" << a << "\n";
-    // step buttons
-    bool c,d; stepButtons[0][0].getInterceptsMouseClicks (c,d); std::cout << "CLICK step[0][0] interceptsMouseClicks=" << c << " (editor handles drag-paint)\n";
-    // tempo
-    std::cout << "CLICK tempo slider range=" << tempoSlider.getMinimum() << ".." << tempoSlider.getMaximum()
-              << " value=" << tempoSlider.getValue() << "\n";
+    // Transport START/STOP
+    {
+        bool before = p.seqIsPlaying.load();
+        if (seqStartStop.onClick) seqStartStop.onClick();
+        bool after = p.seqIsPlaying.load();
+        if (before == after) { std::cout << "CLICK FAIL START/STOP: state unchanged (before=" << before << " after=" << after << ")\n"; ok = false; }
+        else { std::cout << "CLICK PASS START/STOP\n"; p.seqIsPlaying = before; updateTransportButton(); }
+    }
+    // CLEAR
+    {
+        p.stepPattern[0][0].store (true);
+        stepButtons[0][0].setToggleState (true, juce::dontSendNotification);
+        if (seqClearBtn.onClick) seqClearBtn.onClick();
+        if (p.stepPattern[0][0].load()) { std::cout << "CLICK FAIL CLEAR: pattern unchanged\n"; ok = false; }
+        else std::cout << "CLICK PASS CLEAR\n";
+    }
+    // COPY/PASTE (just check no crash)
+    {
+        seqCopyBtn.triggerClick(); seqPasteBtn.triggerClick();
+        std::cout << "CLICK PASS COPY/PASTE (no crash)\n";
+    }
+    // Page button 2
+    {
+        int before = seqCurrentPage;
+        if (seqPageBtns[1].onClick) seqPageBtns[1].onClick();
+        if (seqCurrentPage == before) { std::cout << "CLICK FAIL PAGE2: no change\n"; ok = false; }
+        else { std::cout << "CLICK PASS PAGE2\n"; seqCurrentPage = before; for (int kk=0;kk<4;++kk) seqPageBtns[kk].setToggleState (kk==before, juce::dontSendNotification); }
+    }
+    // M/S mute 0 (via attachment, check param)
+    {
+        bool before = p.apvts.getParameter ("mute_bd")->getValue() > 0.5f;
+        // simulate click on the button's centre
+        if (seqMuteAtts[0]) seqMuteBtns[0].setToggleState (!seqMuteBtns[0].getToggleState(), juce::sendNotificationSync);
+        bool after = p.apvts.getParameter ("mute_bd")->getValue() > 0.5f;
+        if (before == after) { std::cout << "CLICK FAIL SEQ MUTE 0: state unchanged\n"; ok = false; }
+        else { std::cout << "CLICK PASS SEQ MUTE 0\n"; p.apvts.getParameter ("mute_bd")->setValueNotifyingHost (before ? 1.0f : 0.0f); }
+    }
+    // Grid drag-paint
+    {
+        bool before = p.stepPattern[0][seqCurrentPage*16+0].load();
+        currentPage = 2;
+        dragPainting = true; dragPaintTrack = 0; dragPaintValue = true; dragPaintSingleRow = false;
+        paintStepAt (0, 0, true);
+        dragPainting = false; dragPaintTrack = -1;
+        bool after = p.stepPattern[0][seqCurrentPage*16+0].load();
+        if (before == after) { std::cout << "CLICK FAIL GRID 0,0: pattern unchanged\n"; ok = false; }
+        else std::cout << "CLICK PASS GRID 0,0\n";
+    }
+    // tempo slider
+    {
+        double before = p.apvts.getParameter ("seq_bpm")->getValue();
+        tempoSlider.setValue (before + 10.0, juce::sendNotificationSync);
+        double after = p.apvts.getParameter ("seq_bpm")->getValue();
+        if (before == after) { std::cout << "CLICK FAIL TEMPO: unchanged\n"; ok = false; }
+        else { std::cout << "CLICK PASS TEMPO\n"; p.apvts.getParameter ("seq_bpm")->setValueNotifyingHost (before); }
+    }
     // length combo
-    std::cout << "CLICK length combo items=" << seqLengthCombo->combo.getNumItems() << "\n";
-    // transport state
-    std::cout << "CLICK transport isPlaying=" << p.seqIsPlaying.load() << " isDawPlaying=" << p.isDawPlaying.load() << "\n";
+    {
+        int before = seqLengthCombo->combo.getSelectedId();
+        seqLengthCombo->combo.setSelectedId (2, juce::sendNotificationSync);
+        int after = seqLengthCombo->combo.getSelectedId();
+        if (before == after) { std::cout << "CLICK FAIL LENGTH: unchanged\n"; ok = false; }
+        else { std::cout << "CLICK PASS LENGTH\n"; seqLengthCombo->combo.setSelectedId (before, juce::sendNotificationSync); }
+    }
     setPage (0);
-    std::cout << "CLICK PASS (no crash)\n";
+    std::cout << (ok ? "CLICK PASS" : "CLICK FAIL") << "\n";
 }
 
 
-void Super606AudioProcessorEditor::syncStepButtons()
-{
-    const int pageOffset = seqCurrentPage * 16;
-    for (int t = 0; t < 9; ++t)
-        for (int s = 0; s < 16; ++s)
-            stepButtons[t][s].setToggleState (p.stepPattern[t][pageOffset + s].load(), juce::dontSendNotification);
-}
+
+
 
 void Super606AudioProcessorEditor::runSnapshots()
 {

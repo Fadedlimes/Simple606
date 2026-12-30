@@ -272,6 +272,8 @@ private:
     int currentPage = 0;
     int seqCurrentPage = 0;
 
+    void syncStepButtons();
+
     // playhead column (separate component, repaints only its column)
     class PlayheadColumn : public juce::Component
     {
@@ -291,6 +293,7 @@ private:
 
 #if S606_ENABLE_DEBUG_AUDIT
 public:
+    // (debug methods below)
     void auditBounds();
     void auditOverlap();
     void auditContainment();
@@ -326,7 +329,6 @@ public:
     void auditPanelInner();
     void auditMixer();
     void auditClicks();
-    void syncStepButtons();
     void restoreDefaults();
     void checkMembers();
     void runSnapshots();
