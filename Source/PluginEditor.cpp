@@ -361,6 +361,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     uiReady = true;
     resized();
     refreshBpm();
+    syncStepButtons();
 }
 
 Super606AudioProcessorEditor::~Super606AudioProcessorEditor()
@@ -419,6 +420,7 @@ void Super606AudioProcessorEditor::setPage (int index)
         pages[i]->setVisible (i == index);
     for (int i = 0; i < 6; ++i)
         tabButtons[i].setToggleState (i == index, juce::dontSendNotification);
+    if (index == 2) syncStepButtons();
     repaint();
 }
 
@@ -957,7 +959,10 @@ void Super606AudioProcessorEditor::loadPreset()
         auto xml = fc.getResult().loadFileAsString();
         auto vt = juce::ValueTree::fromXml (xml);
         if (vt.isValid())
+        {
             p.apvts.replaceState (vt);
+            syncStepButtons();
+        }
     }
 }
 
@@ -1574,6 +1579,14 @@ void Super606AudioProcessorEditor::auditClicks()
     std::cout << "CLICK PASS (no crash)\n";
 }
 
+
+void Super606AudioProcessorEditor::syncStepButtons()
+{
+    const int pageOffset = seqCurrentPage * 16;
+    for (int t = 0; t < 9; ++t)
+        for (int s = 0; s < 16; ++s)
+            stepButtons[t][s].setToggleState (p.stepPattern[t][pageOffset + s].load(), juce::dontSendNotification);
+}
 
 void Super606AudioProcessorEditor::runSnapshots()
 {

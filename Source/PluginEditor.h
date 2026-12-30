@@ -326,6 +326,7 @@ public:
     void auditPanelInner();
     void auditMixer();
     void auditClicks();
+    void syncStepButtons();
     void restoreDefaults();
     void checkMembers();
     void runSnapshots();
