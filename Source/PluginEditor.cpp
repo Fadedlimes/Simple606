@@ -342,7 +342,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     transPrideAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "ui_trans_pride", transPrideToggle);
     bitCrunchAtt  = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "global_12bit", bitCrunchToggle);
     transPrideToggle.onClick = [this] { updateThemeColors(); };
-    pageSettings.addAndMakeVisible (transPrideToggle); pageSettings.addAndMakeVisible (bitCrunchToggle);
+    pageSettings.addAndMakeVisible (bitCrunchToggle);
 
     savePresetBtn.setButtonText ("SAVE PRESET"); savePresetBtn.getProperties().set ("s116Compact", true);
     loadPresetBtn.setButtonText ("LOAD PRESET"); loadPresetBtn.getProperties().set ("s116Compact", true);
@@ -442,6 +442,52 @@ void Super606AudioProcessorEditor::setPage (int index)
     for (int i = 0; i < 6; ++i)
         tabButtons[i].setToggleState (i == index, juce::dontSendNotification);
     if (index == 2) syncStepButtons();
+    applyLedGradient();
+    repaint();
+}
+
+static juce::Colour prideColour (float position)
+{
+    const juce::Colour blue (0xff5bcefa), pink (0xfff5a9b8);
+    juce::ColourGradient flag (blue, 0.0f, 0.0f, blue, 1.0f, 0.0f, false);
+    flag.addColour (0.25, pink);
+    flag.addColour (0.50, juce::Colours::white);
+    flag.addColour (0.75, pink);
+    return flag.getColourAtPosition (juce::jlimit (0.0f, 1.0f, position));
+}
+
+// Gives every LED its colour from its left-to-right position (step grid: from its step number).
+void Super606AudioProcessorEditor::applyLedGradient()
+{
+    auto* theme = dynamic_cast<juce::AudioParameterChoice*> (p.apvts.getParameter ("ui_theme_color"));
+    const bool pride = theme != nullptr && theme->getIndex() == 8;
+
+    std::function<void (juce::Component&)> walk = [&] (juce::Component& parent)
+    {
+        for (auto* child : parent.getChildren())
+        {
+            bool accentRow = false;
+            for (int s = 0; s < 16; ++s) accentRow = accentRow || child == &stepButtons[0][s];
+
+            if (! accentRow)        // the ACC row keeps its own accent colour
+            {
+                const float x = (float) getLocalArea (child, child->getLocalBounds()).getCentreX();
+                if (pride)
+                    child->getProperties().set ("s116LedOverride",
+                        (juce::int64) prideColour ((x - 36.0f) / (float) juce::jmax (1, getWidth() - 72)).getARGB());
+                else
+                    child->getProperties().remove ("s116LedOverride");
+            }
+            walk (*child);
+        }
+    };
+    walk (*this);
+
+    if (pride)
+        for (int t = 1; t < 9; ++t)
+            for (int s = 0; s < 16; ++s)
+                stepButtons[t][s].getProperties().set ("s116LedOverride",
+                    (juce::int64) prideColour ((float) s / 15.0f).getARGB());
     repaint();
 }
 
@@ -455,21 +501,23 @@ void Super606AudioProcessorEditor::updateThemeColors()
     const int ci = c != nullptr ? c->getIndex() : 0;
     const int ai = a != nullptr ? a->getIndex() : 0;
 
-    static const juce::Colour ledBase[9] = {
+    static const juce::Colour ledBase[10] = {
         juce::Colour (0xffa855f7), juce::Colour (0xff60a5fa), juce::Colour (0xffff3b30),
         juce::Colour (0xfffacc15), juce::Colour (0xfffb923c), juce::Colour (0xff4ade80),
-        juce::Colour (0xff2dd4bf), juce::Colour (0xfff472b6), juce::Colour (0xffff2a85)
+        juce::Colour (0xff2dd4bf), juce::Colour (0xfff472b6), juce::Colour (0xffff2a85),
+        juce::Colour (0xffffffff)
     };
     static const juce::Colour accents[5] = {
         juce::Colour (0xfff97316), juce::Colour (0xffeab308), juce::Colour (0xffef4444),
         juce::Colour (0xfff8f9fb), juce::Colour (0xffa855f7)
     };
-    bool pride = p.apvts.getParameter ("ui_trans_pride")->getValue() > 0.5f;
+    const bool pride = ci == 8;
 
     skin().setTheme ((ThemeId) gi);
-    skin().setLedColour (pride ? juce::Colour (0xffff2a85) : ledBase[ci]);
+    skin().setLedColour (pride ? juce::Colour (0xff5bcefa) : ledBase[ci]);
     for (int s = 0; s < 16; ++s) stepButtons[0][s].getProperties().set ("s116LedOverride", (juce::int64) accents[juce::jlimit (0, 4, ai)].getARGB());
     laf.applyTheme();
+    applyLedGradient();
     bpmLcd.refresh();
     refreshBpm();
     sendLookAndFeelChange();
@@ -480,6 +528,7 @@ void Super606AudioProcessorEditor::resized()
 {
     if (!uiReady) return;
     layout();
+    applyLedGradient();
 }
 
 void Super606AudioProcessorEditor::layout()
@@ -725,7 +774,7 @@ void Super606AudioProcessorEditor::layoutSettings()
     themeColorCombo->setBounds (margin + colW + gap, margin + 20, colW, 52);
     accentColorCombo->setBounds (margin + 2 * (colW + gap), margin + 20, colW, 52);
     transPrideToggle.setBounds (margin, margin + 90, 140, 34);
-    bitCrunchToggle.setBounds (margin + 150, margin + 90, 140, 34);
+    bitCrunchToggle.setBounds (margin, margin + 90, 140, 34);
     savePresetBtn.setBounds (margin, margin + 140, 140, 34);
     loadPresetBtn.setBounds (margin + 150, margin + 140, 140, 34);
     (void) gap;
@@ -809,6 +858,7 @@ void Super606AudioProcessorEditor::updatePlayhead()
     const int col = step - page * 16;
     playhead.on = (p.seqIsPlaying.load() || p.isDawPlaying.load()) && col >= 0 && col < 16;
     playhead.col = col; playhead.colour = S116::skin().theme().ledOn;
+    if (p.apvts.getRawParameterValue ("ui_theme_color")->load() == 8.0f) playhead.colour = prideColour ((float) col / 15.0f);
     playhead.setVisible (playhead.on);
     if (playhead.on)
     {

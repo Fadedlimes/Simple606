@@ -273,6 +273,7 @@ private:
     int seqCurrentPage = 0;
     bool seqPageClipboard[9][16] = { { false } };
     int lastShownBpm = -1;
+    void applyLedGradient();
     float meterLevel[9] = {};
     std::unique_ptr<juce::FileChooser> presetChooser;
 

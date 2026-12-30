@@ -143,7 +143,7 @@ public:
         const float level = metering ? (float) s.getProperties()["meter"] : 0.0f;
         const float litTop = metering ? slotBot - level * (slotBot - slotTop)
                                       : juce::jlimit (slotTop, slotBot, capCentreY);
-        g.setColour (t.ledOn);
+        g.setColour (S116::ledOverrideColour (s, t.ledOn));
         g.fillRect (laneX, litTop, laneW, slotBot - litTop);
         if (level > 0.97f)          // within about 1.5 dB of clipping
         {

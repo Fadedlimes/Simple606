@@ -94,7 +94,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout Super606AudioProcessor::crea
         "ACID GREEN",
         "CYBER TEAL",
         "HOT PINK",
-        "TRANS PRIDE"
+        "TRANS PRIDE",
+        "WHITE"
     };
     layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID("ui_theme_color", 1), "Theme Color", themeNames, 0));
 
