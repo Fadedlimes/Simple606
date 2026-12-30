@@ -127,6 +127,7 @@ private:
     void layoutPads();
     void layoutMixer();
     void layoutFx();
+    void layoutSeq();
     void layoutSettings();
     void setPage(int index);
     void updateThemeColors();

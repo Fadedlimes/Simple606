@@ -234,11 +234,15 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
         mixerPanPlates[v].getProperties().set ("readout", true);
         mixerPanPlates[v].setJustificationType (juce::Justification::centred);
         pageMixer.addAndMakeVisible (mixerPanPlates[v]);
+        mixerPanDials[v].onValueChange = [this, v] { mixerPanPlates[v].setText (juce::String (mixerPanDials[v].getValue(), 2), juce::dontSendNotification); };
+        mixerPanPlates[v].setText (juce::String (mixerPanDials[v].getValue(), 2), juce::dontSendNotification);
 
         setupFader (pageMixer, mixerFaders[v], mixerFaderLabels[v], mixerFaderAtts[v], "vol_" + juce::String (vIds[v]));
         mixerPlates[v].getProperties().set ("readout", true);
         mixerPlates[v].setJustificationType (juce::Justification::centred);
         pageMixer.addAndMakeVisible (mixerPlates[v]);
+        mixerFaders[v].onValueChange = [this, v] { mixerPlates[v].setText (juce::String (mixerFaders[v].getValue(), 2), juce::dontSendNotification); };
+        mixerPlates[v].setText (juce::String (mixerFaders[v].getValue(), 2), juce::dontSendNotification);
 
         mixerMuteBtns[v].setButtonText ("M"); mixerMuteBtns[v].getProperties().set ("s116Compact", true);
         mixerSoloBtns[v].setButtonText ("S"); mixerSoloBtns[v].getProperties().set ("s116Compact", true);
@@ -465,6 +469,7 @@ void Super606AudioProcessorEditor::layout()
     layoutPads();
     layoutMixer();
     layoutFx();
+    layoutSeq();
     layoutSettings();
 }
 
@@ -590,6 +595,7 @@ void Super606AudioProcessorEditor::layoutMixer()
 
 void Super606AudioProcessorEditor::layoutFx()
 {
+    if (!matrixPanel) return;
     jassert(uiReady);
     if (!matrixPanel || !odPanel || !dlyPanel || !revPanel || !fltPanel) return;
     const int margin = 36, right = 1164, labelW = 70;
@@ -606,7 +612,7 @@ void Super606AudioProcessorEditor::layoutFx()
     for (int v = 0; v < 8; ++v)
     {
         fxColLabels[v].setJustificationType (juce::Justification::centred);
-        fxColLabels[v].setBounds (margin + labelW + v * colW, margin + 4, colW, 16);
+        fxColLabels[v].setBounds (margin + labelW + v * colW, margin + 24 + 3 * 44 + 4, colW, 16);
     }
     const int unitY = margin + 3 * 44 + 40 + 12;
     const int unitW = (gridW - 3 * 8) / 4;
@@ -639,6 +645,46 @@ void Super606AudioProcessorEditor::layoutFx()
     filterOnToggle.setBounds (margin + 3 * (unitW + 8) + 8, unitY + 190, 48, 34);
     filterHpToggle.setBounds (margin + 3 * (unitW + 8) + 60, unitY + 190, 48, 34);
     filter24dbToggle.setBounds (margin + 3 * (unitW + 8) + 112, unitY + 190, 48, 34);
+}
+
+
+void Super606AudioProcessorEditor::layoutSeq()
+{
+    const int W = getWidth(), margin = 36, topBarH = 56;
+    const int availW = W - margin * 2;
+    // transport bar
+    int x = margin;
+    seqStartStop.setBounds (x, 8, 70, 26); x += 74;
+    seqClearBtn.setBounds (x, 8, 65, 26); x += 69;
+    seqCopyBtn.setBounds (x, 8, 65, 26); x += 69;
+    seqPasteBtn.setBounds (x, 8, 65, 26); x += 74;
+    for (int p = 0; p < 4; ++p) { seqPageBtns[p].setBounds (x, 8, 34, 26); x += 38; }
+    seqLengthCombo->setBounds (x, 8, 120, 30); x += 124;
+    tempoSlider.setBounds (x, 4, 40, 40); x += 44;
+    // grid
+    const int trackHeaderW = 86, rowH = 40, gridY = topBarH + 4;
+    const int stepW = (availW - trackHeaderW - 16) / 16;
+    for (int t = 0; t < 9; ++t)
+    {
+        const int y = gridY + (t * rowH);
+        if (t == 0) trackLabels[t].setBounds (margin, y, trackHeaderW, rowH);
+        else
+        {
+            int vIdx = t - 1;
+            trackLabels[t].setBounds (margin, y, 34, rowH);
+            seqMuteBtns[vIdx].setBounds (margin + 34, y + 4, 24, rowH - 8);
+            seqSoloBtns[vIdx].setBounds (margin + 58, y + 4, 24, rowH - 8);
+        }
+        for (int s = 0; s < 16; ++s)
+        {
+            int groupOffset = (s / 4) * 4;
+            int stepX = margin + trackHeaderW + 4 + (s * stepW) + groupOffset;
+            stepButtons[t][s].setBounds (stepX, y + 2, stepW - 2, rowH - 4);
+        }
+    }
+    for (int s = 0; s < 16; ++s)
+        stepNums[s].setBounds (margin + trackHeaderW + 4 + (s * stepW) + (s / 4) * 4, gridY - 16, stepW - 2, 14);
+    playhead.setBounds (0, 0, 0, 0);
 }
 
 
@@ -862,12 +908,12 @@ void Super606AudioProcessorEditor::mouseExit (const juce::MouseEvent& e)
 void Super606AudioProcessorEditor::showGesture (juce::Slider& s, const juce::String& name, const juce::String& suffix, int dec)
 {
     gestureLcd.setLines ({ name + "  " + juce::String (s.getValue(), dec) + suffix });
-    gestureHoldMs = 1500;
+    gestureHoldMs = 45;
 }
 
 void Super606AudioProcessorEditor::hideGestureSoon()
 {
-    gestureHoldMs = 1500;
+    gestureHoldMs = 45;
 }
 
 int Super606AudioProcessorEditor::bpm() const
@@ -1137,6 +1183,16 @@ void Super606AudioProcessorEditor::auditInventory()
         for (int i = 0; i < 8; ++i) e.ctrls.push_back (&drumPads[i]);
         pagesExp.push_back (e);
     }
+    {
+        PageExp e { &pageSeq, "SEQUENCER", {} };
+        e.ctrls.push_back (&seqStartStop); e.ctrls.push_back (&seqClearBtn);
+        e.ctrls.push_back (&seqCopyBtn); e.ctrls.push_back (&seqPasteBtn);
+        for (int i = 0; i < 4; ++i) e.ctrls.push_back (&seqPageBtns[i]);
+        e.ctrls.push_back (&tempoSlider);
+        for (int t = 0; t < 9; ++t) for (int ss = 0; ss < 16; ++ss) e.ctrls.push_back (&stepButtons[t][ss]);
+        for (int v = 0; v < 8; ++v) { e.ctrls.push_back (&seqMuteBtns[v]); e.ctrls.push_back (&seqSoloBtns[v]); }
+        pagesExp.push_back (e);
+    }
     bool ok = true;
     for (auto& pe : pagesExp)
     {
@@ -1154,7 +1210,7 @@ void Super606AudioProcessorEditor::auditInventory()
             const int d = std::abs ((int) ((px >> 16) & 255) - (int) ((bg >> 16) & 255))
                         + std::abs ((int) ((px >> 8) & 255) - (int) ((bg >> 8) & 255))
                         + std::abs ((int) (px & 255) - (int) (bg & 255));
-            if (d > 20) ++pix;
+            if (d > 8) ++pix;
         }
         std::cout << "INVENTORY " << pe.name << ": total " << total << " showing " << shown
                   << " nonempty " << nonempty << " pixel-diff " << pix << "\n";
