@@ -468,7 +468,7 @@ void Super606AudioProcessorEditor::updateThemeColors()
 
     skin().setTheme ((ThemeId) gi);
     skin().setLedColour (pride ? juce::Colour (0xffff2a85) : ledBase[ci]);
-    (void) accents; (void) ai;
+    for (int s = 0; s < 16; ++s) stepButtons[0][s].getProperties().set ("s116LedOverride", (juce::int64) accents[juce::jlimit (0, 4, ai)].getARGB());
     laf.applyTheme();
     bpmLcd.refresh();
     refreshBpm();
