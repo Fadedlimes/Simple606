@@ -1,95 +1,114 @@
 # Simple 606
 
-An intuitive, fully synthesized analog drum machine and groovebox plugin built with JUCE. Available as a **VST3 plugin** and **Standalone application** for Linux, Windows, and macOS.
-<img width="1202" height="560" alt="image" src="https://github.com/user-attachments/assets/1d6c36e7-f48a-446c-996a-7effd891e97f" />
-<img width="1200" height="560" alt="image" src="https://github.com/user-attachments/assets/12b32b39-b4b6-48c3-bc37-92bcffd3cfcc" />
-<img width="1200" height="559" alt="image" src="https://github.com/user-attachments/assets/e1205483-ad48-4d23-9a7a-7f0f09ef3d49" />
+A fully synthesized analog-style drum machine and groovebox built with JUCE, available as a **VST3 plugin** and **standalone application** for Linux, Windows and macOS.
 
+<img width="1202" height="560" alt="Simple 606 screenshot" src="https://github.com/user-attachments/assets/1d6c36e7-f48a-446c-996a-7effd891e97f" />
+<img width="1200" height="560" alt="Simple 606 screenshot" src="https://github.com/user-attachments/assets/12b32b39-b4b6-48c3-bc37-92bcffd3cfcc" />
+<img width="1200" height="559" alt="Simple 606 screenshot" src="https://github.com/user-attachments/assets/e1205483-ad48-4d23-9a7a-7f0f09ef3d49" />
 
-⚠️ Note: This project was originally built for Linux and with Linux in mind, so please note the Mac and Windows builds are entirely untested.
----
+> **Note:** This project was built for and with Linux in mind. The macOS and Windows builds are entirely untested.
 
-## 📖 About This Project
+## About
 
-**Simple 606** is a standalone application and VST3 plugin wrapper built around the open-source DSP code from Matthew Fecher's ([@AnalogMatthew](https://github.com/analogcode)) [606-Inspired-Synth-Drums](https://github.com/analogcode/606-Inspired-Synth-Drums). 
+Simple 606 is a plugin and standalone wrapper built around the open-source DSP code from Matthew Fecher's ([@AnalogMatthew](https://github.com/analogcode)) [606-Inspired-Synth-Drums](https://github.com/analogcode/606-Inspired-Synth-Drums).
 
-### Why was this made?
-Modern Digital Audio Workstations (DAWs) and software synthesizers are often overloaded with complex routing matrices, deep menus, and steep learning curves. This project was born out of a desire to make electronic music-making immediately accessible, tactile, and fun for anyone—especially for people like my partner, for whom a traditional DAW is simply too overwhelming. This project was made with intimidate hands on fun as a core principle.
+### Why it exists
 
-### Transparency & AI Disclosure
-In the interest of open disclosure, the JUCE wrapper, UI layout, sequencer, mixer, effects engine, and cross-platform build systems were assembled and developed with the assistance of **Gemini/Gemma**.
+Modern DAWs and software synths are often full of complex routing, deep menus and steep learning curves. This project was born from a wish to make electronic music immediately accessible, tactile and fun, especially for people like my partner, for whom a traditional DAW is simply too overwhelming. Immediate, hands-on fun is the core principle.
 
----
+### AI disclosure
 
-## ✨ Features
+The JUCE wrapper, original UI layout, sequencer, mixer, effects engine and cross-platform build setup were developed with the assistance of Gemini/Gemma. The 1.1 interface redesign and its fixes were developed with the assistance of a local LLM agent and Claude.
 
-### 🥁 1. Analog Drum Synthesis Engine (`DRUMS`)
-- **100% Pure Synthesis:** Contains zero samples. Every drum sound is calculated mathematically in real-time.
-- **8 Classic Drum Voices:** Bass Drum, Snare Drum, Hand Clap, Closed Hi-Hat, Open Hi-Hat, Cymbal, Low Tom, and High Tom.
-- **608 XL Sub Mode:** A dedicated switch on the Kick Drum that opens up the decay into a deep, booming 808-style sub-bass.
-- **Kick Heat:** Dial in subtle analog saturation specifically on the Bass Drum body.
-- **Per-Voice Stereo Panning:** Independent L/R stereo positioning for each drum voice.
+## What's new in 1.1
 
-### 🎮 2. Interactive Drum Pads (`PADS`)
-- 8 large, responsive velocity-sensitive drum pads.
-- **Computer Keyboard Support:** Play beats directly using your computer keyboard without needing a MIDI controller:
-  - **Home Row:** `A` (BD), `S` (SN), `D` (CL), `F` (CH), `G` (OH), `Y`(CY) `H` (LT), `J` (HT),
-  - **Number Row:** `1`, `2`, `3`, `4`, `5`, `6`, `7`
-  - **Bottom Row:** `Z`, `X`, `C`, `V`, `B`, `N`, `M`
-  - **Spacebar:** Start / Stop Sequencer playback
+- A new skeuomorphic hardware-style interface with four chassis finishes
+- A more compact window (1200 x 560 by default, resizable)
+- Live level meters on the mixer
+- A header display showing the value of the control you're adjusting
+- A new White LED colour, and Trans Pride is now a flag gradient across the LEDs
+- The separate Trans Pride Accent button has been removed
 
-### ⏱️ 3. 64-Step XOX Sequencer (`SEQUENCER`)
-- **4 Pages (Up to 64 Steps):** Seamlessly navigate and program across Pages `1`, `2`, `3`, and `4`.
-- **Dynamic Accent Track (`ACC`):** Authentic vintage-style accent track delivering a $+5.5\text{ dB}$ punch and dynamic envelope modulation on accented hits.
-- **Page Copy & Paste:** Copy any 16-step pattern across all 8 tracks and paste it to other pages with a single click.
-- **Per-Track Mute & Solo:** Dedicated `M` and `S` buttons beside each lane (synchronized with the mixer).
-- **DAW Sync or Internal Clock:** Automatically locks to your DAW host tempo or runs on internal BPM.
+## Features
 
-### 🎚️ 4. Console Mixer (`MIXER`)
-- 8 individual voice channel strips + Master Output channel.
-- Vintage-style aluminum vertical faders and pan dials.
-- Isolated channel **Mute** and **Solo** routing logic.
+### Drum synthesis (`DRUMS`)
 
-### 🎛️ 5. Modular FX Rack (`FX RACK`)
-- **3 × 8 FX Routing Matrix:** Route any individual drum voice to specific effects independently (e.g. keeping the kick dry while sending hats and claps through delay and reverb).
-- **Analog Warmth Overdrive:** 2nd/3rd harmonic tube saturation with warm low-mid tone shaping.
-- **Musical Stereo Delay:** Stepped rhythmic subdivisions (`1/32` to `1/2`) with true stereo **Ping-Pong** bouncing.
-- **Dattorro Plate Reverb:** 4-stage all-pass diffused reverb with selectable **`ROOM`** (tight & punchy) and **`HALL`** (lush & spacious) modes.
-- **Master Resonant Filter:** Zero-delay state variable filter with continuous smooth sweeps, **`LP / HP`** modes, and **`12 / 24 dB`** slope switches.
+- **Pure synthesis:** no samples; every sound is calculated in real time.
+- **Eight voices:** bass drum, snare, clap, closed hat, open hat, cymbal, low tom and high tom.
+- **608 XL mode:** extends the kick into a deep, booming sub-bass.
+- **Kick Heat:** analog-style saturation on the bass drum.
+- **Per-voice panning.**
 
-### ⚙️ 6. Settings & Customization (`SETTINGS`)
-- **9 UI Color Themes:** `Neon Violet` (Default), `Electric Blue`, `TR Red`, `Sunset Yellow`, `Amber CRT`, `Acid Green`, `Cyber Teal`, `Hot Pink`, and `Trans Pride`.
-- **Trans Pride Easter Egg:** Custom gradient styling for the Kick Drum's `TRANS` parameter.
-- **12-Bit Vintage Sampler Engine:** Instant $26.04\text{ kHz}$ E-mu SP-1200 clock aliasing and DAC crunch.
-- **Shareable Preset Files:** Save and load your entire drum machine state and 64-step sequence into human-readable `.simple606` preset files.
+### Drum pads (`PADS`)
 
----
+Eight large pads, also playable from the computer keyboard:
 
-## 📥 Installation & Download
+| Voice      | BD  | SN  | CL  | CH  | OH  | CY  | LT  | HT  |
+|------------|-----|-----|-----|-----|-----|-----|-----|-----|
+| Home row   | `A` | `S` | `D` | `F` | `G` | `Y` | `H` | `J` |
+| Number row | `1` | `2` | `3` | `4` | `5` | `6` | `7` | `8` |
+| Bottom row | `Z` | `X` | `C` | `V` | `B` | `N` | `M` | `,` |
 
-Pre-compiled binaries for **Linux**, **Windows**, and **macOS** are automatically generated via GitHub Actions:
+`Space` starts and stops the sequencer.
 
-1. Head to the **[Releases](https://github.com/Fadedlimes/Simple606/releases)** section (or the **[Actions](https://github.com/Fadedlimes/Simple606/actions)** tab for latest builds).
-2. Download the package for your operating system:
-   - 🪟 **Windows:** Extract and copy `Simple 606.vst3` into `C:\Program Files\Common Files\VST3\` (or run `Simple 606.exe`).
-   - 🍎 **macOS:** Copy `Simple 606.vst3` into `/Library/Audio/Plug-Ins/VST3/` (or run `Simple 606.app`).
-   - 🐧 **Linux:** Copy `Simple 606.vst3` into `~/.vst3/` (or run `./Simple\ 606`).
+### Sequencer (`SEQUENCER`)
 
----
+- Up to 64 steps across four pages, with a selectable length of 16, 32, 48 or 64.
+- Click or drag to paint steps, with a moving playhead.
+- An accent track (`ACC`) for punchier hits.
+- Copy and paste 16-step pages, or clear the whole pattern.
+- Mute and solo buttons for each track, shared with the mixer.
+- Follows the DAW's tempo and transport, or runs on its own clock (40 to 240 BPM).
 
-## 🛠️ Building from Source
+### Mixer (`MIXER`)
 
-### Prerequisites
-- CMake 3.15 or newer
-- C++14 compatible compiler (GCC, Clang, or MSVC)
-- Standard audio/X11 development libraries (on Linux)
+- Eight channel strips with fader, pan, mute and solo, plus a master fader.
+- Live level meters for every channel and the master, with a near-clipping indicator.
 
-### Build Commands
+### Effects (`FX RACK`)
+
+- **Routing matrix:** send each voice to drive, delay and reverb independently, for example to keep the kick dry while the hats get delay.
+- **Overdrive:** warm saturation with tone and mix controls.
+- **Stereo delay:** tempo-synced from 1/32 to 1/2, with a ping-pong mode.
+- **Plate reverb:** Dattorro-style, with room and hall modes.
+- **Master filter:** resonant low-pass or high-pass, at 12 or 24 dB.
+
+### Settings (`SETTINGS`)
+
+- **Chassis:** Graphite, JP-8000 Blue, Classic Silver (default) and SH-101 Red.
+- **LED colour:** Neon Violet (default), Electric Blue, TR Red, Sunset Yellow, Amber CRT, Acid Green, Cyber Teal, Hot Pink, Trans Pride and White.
+- **Accent track colour:** Orange, Yellow, Red, White or Purple.
+- **12-bit sampler crunch:** 26.04 kHz SP-1200-style aliasing and grit.
+- **Presets:** save and load your settings and full 64-step pattern as `.simple606` files.
+
+## Installation
+
+Pre-compiled binaries for Linux, Windows and macOS are built by GitHub Actions. Download them from [Releases](https://github.com/Fadedlimes/Simple606/releases), or from [Actions](https://github.com/Fadedlimes/Simple606/actions) for the latest builds.
+
+| System  | Install |
+|---------|---------|
+| Linux   | Copy `Simple 606.vst3` into `~/.vst3/`, or run `./Simple\ 606`. |
+| Windows | Copy `Simple 606.vst3` into `C:\Program Files\Common Files\VST3\`, or run `Simple 606.exe`. |
+| macOS   | Copy `Simple 606.vst3` into `/Library/Audio/Plug-Ins/VST3/`, or run `Simple 606.app`. |
+
+## Building from source
+
+You'll need:
+
+- CMake 3.22 or newer
+- A C++17 compiler (GCC, Clang or MSVC)
+- On Linux, the usual JUCE audio and X11 development libraries
+
 ```bash
-# Clone the repository
 git clone https://github.com/Fadedlimes/Simple606.git
 cd Simple606
 
-# Configure & build
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
+```
+
+## Credits
+
+- Drum synthesis: [606-Inspired-Synth-Drums](https://github.com/analogcode/606-Inspired-Synth-Drums) by Matthew Fecher
+- Interface kit: S-116 UI, included in `external/s116-ui`
+- Fonts: Barlow Condensed and Share Tech Mono, under the SIL Open Font License (see `external/s116-ui/fonts`)
