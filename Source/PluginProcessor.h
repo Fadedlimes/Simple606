@@ -331,6 +331,7 @@ public:
     std::atomic<int> currentSeqStep { 0 };
     std::atomic<bool> seqIsPlaying { false };
     std::atomic<bool> isDawPlaying { false };
+    std::atomic<float> meterPeak[9] {};   // 0..7 voices after fader/pan, 8 master
 
     juce::AudioProcessorValueTreeState apvts;
 

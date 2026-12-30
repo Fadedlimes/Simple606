@@ -490,6 +490,10 @@ void Super606AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 float sigL = v[i] * voiceGain[i] * activeVoiceAccentGain[i] * panL[i];
                 float sigR = v[i] * voiceGain[i] * activeVoiceAccentGain[i] * panR[i];
 
+                const float level = std::max (std::abs (sigL), std::abs (sigR));
+                if (level > meterPeak[i].load (std::memory_order_relaxed))
+                    meterPeak[i].store (level, std::memory_order_relaxed);
+
                 dryL += sigL;
                 dryR += sigR;
 
@@ -597,6 +601,10 @@ void Super606AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 
             if (filterOn)
                 masterFilter.process(outL, outR, fCutoff, fRes, filterHp, filter24db, sampleRate_);
+
+            const float outPeak = std::max (std::abs (outL), std::abs (outR));
+            if (outPeak > meterPeak[8].load (std::memory_order_relaxed))
+                meterPeak[8].store (outPeak, std::memory_order_relaxed);
 
             channelLeft[sample]  = outL;
             if (channelRight != nullptr)

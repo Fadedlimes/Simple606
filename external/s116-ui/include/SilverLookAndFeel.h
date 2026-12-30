@@ -136,14 +136,20 @@ public:
         const float capCentreY = juce::jlimit (slotTop + halfCap, slotBot - halfCap, sliderPos);
 
         // LED lane on the right: off above, lit from the cap to the slot bottom
-        const float laneX = b.getRight() - 6.0f;
+        const float laneX = b.getRight() - 10.0f, laneW = 7.0f;
         g.setColour (t.ledOff);
-        g.fillRect (laneX, slotTop, 2.0f, slotBot - slotTop);
-        const float litTop = juce::jlimit (slotTop, slotBot, capCentreY);
-        g.setColour (t.ledOn.withAlpha (0.22f));
-        g.fillRect (laneX - 2.0f, litTop, 6.0f, slotBot - litTop);
+        g.fillRect (laneX, slotTop, laneW, slotBot - slotTop);
+        const bool metering = s.getProperties().contains ("meter");
+        const float level = metering ? (float) s.getProperties()["meter"] : 0.0f;
+        const float litTop = metering ? slotBot - level * (slotBot - slotTop)
+                                      : juce::jlimit (slotTop, slotBot, capCentreY);
         g.setColour (t.ledOn);
-        g.fillRect (laneX, litTop, 2.0f, slotBot - litTop);
+        g.fillRect (laneX, litTop, laneW, slotBot - litTop);
+        if (level > 0.97f)          // within about 1.5 dB of clipping
+        {
+            g.setColour (juce::Colour (0xffff2020));
+            g.fillRect (laneX, slotTop, laneW, 6.0f);
+        }
 
         // matte cap, built like the knob cap
         const float capW = 20.0f, capH = 36.0f;

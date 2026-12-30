@@ -743,6 +743,19 @@ void Super606AudioProcessorEditor::paint (juce::Graphics& g)
 void Super606AudioProcessorEditor::timerCallback()
 {
     ++timerBlinkCounter;
+    for (int v = 0; v < 9; ++v)
+    {
+        meterLevel[v] = juce::jmax (p.meterPeak[v].exchange (0.0f), meterLevel[v] * 0.80f);
+        const float db = juce::Decibels::gainToDecibels (meterLevel[v], -48.0f);
+        const float shown = juce::jlimit (0.0f, 1.0f, (db + 48.0f) / 48.0f);
+        auto& fader = v < 8 ? mixerFaders[v] : masterFader;
+        const float last = (float) fader.getProperties().getWithDefault ("meter", -1.0f);
+        if (std::abs (shown - last) > 0.004f)
+        {
+            fader.getProperties().set ("meter", shown);
+            fader.repaint();
+        }
+    }
     if (bpm() != lastShownBpm) { lastShownBpm = bpm(); refreshBpm(); }
     bool needRepaint = false;
     const bool daw = p.isDawPlaying.load();
