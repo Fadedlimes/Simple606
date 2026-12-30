@@ -374,7 +374,9 @@ void Super606AudioProcessorEditor::setupKnob (juce::Component& parent, juce::Sli
     s.textFromValueFunction = [] (double v) { return juce::String (v, 2); };
     parent.addAndMakeVisible (s);
     s.onDragStart = [this, &s, name] { showGesture (s, name, "", 2); };
+    s.onValueChange = [this, &s, name] { if (s.isMouseButtonDown()) showGesture (s, name, "", 2); };
     s.onDragEnd   = [this] { hideGestureSoon(); };
+    s.getProperties().set ("gestureName", name);
     att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, paramID, s);
     l.setText (name, juce::dontSendNotification);
     l.getProperties().set ("style", "caption");
@@ -382,6 +384,7 @@ void Super606AudioProcessorEditor::setupKnob (juce::Component& parent, juce::Sli
     parent.addAndMakeVisible (l);
     s.setWantsKeyboardFocus (false); s.setMouseClickGrabsKeyboardFocus (false);
     l.setWantsKeyboardFocus (false); l.setMouseClickGrabsKeyboardFocus (false);
+    s.addMouseListener (this, false);
 }
 
 void Super606AudioProcessorEditor::setupFader (juce::Component& parent, juce::Slider& s, juce::Label& l,
@@ -396,10 +399,13 @@ void Super606AudioProcessorEditor::setupFader (juce::Component& parent, juce::Sl
     s.textFromValueFunction = [] (double v) { return juce::String (v, 2); };
     parent.addAndMakeVisible (s);
     s.onDragStart = [this, &s] { showGesture (s, "LEVEL", "", 2); };
+    s.onValueChange = [this, &s] { if (s.isMouseButtonDown()) showGesture (s, "LEVEL", "", 2); };
     s.onDragEnd   = [this] { hideGestureSoon(); };
+    s.getProperties().set ("gestureName", juce::String ("LEVEL"));
     att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, paramID, s);
     l.setJustificationType (juce::Justification::centred);
     s.setWantsKeyboardFocus (false); s.setMouseClickGrabsKeyboardFocus (false);
+    s.addMouseListener (this, false);
 }
 
 void Super606AudioProcessorEditor::setPage (int index)
@@ -470,7 +476,7 @@ void Super606AudioProcessorEditor::layoutHeader()
     int x = 130;
     const int tabW = 84, tabGap = 6;
     for (int t = 0; t < 6; ++t) { tabButtons[t].setBounds (x, 20, tabW, 34); x += tabW + tabGap; }
-    bpmCaption.setBounds (W - 300, 20, 40, 20);
+    bpmCaption.setBounds (W - 300, 27, 40, 20);
     bpmLcd.setBounds (W - 260, 20, 110, 34);
     gestureLcd.setBounds (680, 20, 200, 34);
 }
@@ -836,6 +842,21 @@ void Super606AudioProcessorEditor::mouseDrag (const juce::MouseEvent& e)
 void Super606AudioProcessorEditor::mouseUp (const juce::MouseEvent&)
 {
     if (dragPainting) { dragPainting = false; dragPaintTrack = -1; }
+}
+
+void Super606AudioProcessorEditor::mouseEnter (const juce::MouseEvent& e)
+{
+    if (auto* sl = dynamic_cast<juce::Slider*> (e.eventComponent))
+    {
+        const juce::String name = sl->getProperties().getWithDefault ("gestureName", juce::String (""));
+        if (name.isNotEmpty()) showGesture (*sl, name, "", 2);
+    }
+}
+
+void Super606AudioProcessorEditor::mouseExit (const juce::MouseEvent& e)
+{
+    if (dynamic_cast<juce::Slider*> (e.eventComponent) != nullptr)
+        hideGestureSoon();
 }
 
 void Super606AudioProcessorEditor::showGesture (juce::Slider& s, const juce::String& name, const juce::String& suffix, int dec)

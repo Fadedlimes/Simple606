@@ -111,6 +111,8 @@ public:
     void mouseDown (const juce::MouseEvent& event) override;
     void mouseDrag (const juce::MouseEvent& event) override;
     void mouseUp (const juce::MouseEvent& event) override;
+    void mouseEnter (const juce::MouseEvent& event) override;
+    void mouseExit (const juce::MouseEvent& event) override;
 
 private:
     void setupKnob(juce::Component& parent, juce::Slider& s, juce::Label& l, const juce::String& name,
