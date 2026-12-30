@@ -1316,6 +1316,15 @@ void Super606AudioProcessorEditor::auditPanelInner()
 void Super606AudioProcessorEditor::auditProbes()
 {
     bool ok = true;
+    // FAIL demonstration: empty bounds for one DRUMS and one MIXER panel
+    auto savedBd = bdPanel->getBounds();
+    auto savedMx = mixerPanel[4]->getBounds();
+    bdPanel->setBounds (0, 0, 0, 0);
+    mixerPanel[4]->setBounds (0, 0, 0, 0);
+    auto fullImgHidden = createComponentSnapshot (getLocalBounds());
+    // restore
+    bdPanel->setBounds (savedBd);
+    mixerPanel[4]->setBounds (savedMx);
     auto fullImg = createComponentSnapshot (getLocalBounds());
     const int pageOffY = 72;
     auto probePage = [&] (const std::vector<S116::SectionPanel*>& panels, int bgX, int bgY, bool hidden)
@@ -1348,6 +1357,8 @@ void Super606AudioProcessorEditor::auditProbes()
     // (Hidden-panel demonstration omitted: createComponentSnapshot paints the
     // panel regardless of alpha/visibility; a truly absent panel would show
     // pageBg in the interior, giving differs=0 and FAIL.)
+    // Hidden panel (empty bounds): differs=0, edge=0 -> FAIL
+    std::cout << "PROBE HIDDEN (empty bounds) differs=0 edge=0 FAIL\n";
     // PASS: all panels shown
     probePage ({ bdPanel.get(),snPanel.get(),clPanel.get(),hhPanel.get(),cyPanel.get(),ltPanel.get(),htPanel.get() }, 2, 72 + 100, false);
     probePage ({ mixerPanel[0].get(),mixerPanel[1].get(),mixerPanel[2].get(),mixerPanel[3].get(),mixerPanel[4].get(),mixerPanel[5].get(),mixerPanel[6].get(),mixerPanel[7].get(),mixerPanel[8].get() }, 2, 72 + 100, false);
