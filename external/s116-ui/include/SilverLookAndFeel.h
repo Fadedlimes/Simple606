@@ -275,10 +275,17 @@ public:
         const juce::Colour offCol = lightPanel ? juce::Colour (0xffaab0bb) : t.ledOff;
         auto fill = on ? onCol : offCol;
         if (over) fill = fill.brighter (0.15f);
-        g.setColour (fill);
+        // raised key: shadow underneath (gone while pressed), soft top-to-bottom shading
+        if (! pressed)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.35f));
+            g.fillRoundedRectangle (face.translated (0.0f, 2.5f), rad);
+        }
+        g.setGradientFill (juce::ColourGradient::vertical (fill.brighter (0.25f), face.getY(),
+                                                           fill.darker (0.18f), face.getBottom()));
         g.fillRoundedRectangle (face, rad);
-        g.setColour (juce::Colours::white.withAlpha (on ? 0.35f : 0.25f));
-        g.fillRect (face.getX() + rad, face.getY() + 1.5f, face.getWidth() - 2.0f * rad, 1.0f);
+        g.setColour (juce::Colours::white.withAlpha (on ? 0.55f : 0.45f));
+        g.fillRect (face.getX() + rad, face.getY() + 1.5f, face.getWidth() - 2.0f * rad, 1.5f);
         g.setColour (on ? onCol.darker (0.6f) : edge.withAlpha (0.5f));
         g.drawRoundedRectangle (face.reduced (0.75f), rad, 1.5f);
     }

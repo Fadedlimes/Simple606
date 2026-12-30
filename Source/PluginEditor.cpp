@@ -501,8 +501,8 @@ void Super606AudioProcessorEditor::layoutHeader()
     jassert(uiReady);
     const int W = getWidth();
     header.setBounds (0, 0, W, 72);
-    int x = 130;
-    const int tabW = 84, tabGap = 6;
+    int x = 142;
+    const int tabW = 84, tabGap = 4;
     for (int t = 0; t < 6; ++t) { tabButtons[t].setBounds (x, 20, tabW, 34); x += tabW + tabGap; }
     bpmCaption.setBounds (W - 300, 27, 40, 20);
     bpmLcd.setBounds (W - 260, 20, 110, 34);
@@ -795,7 +795,7 @@ void Super606AudioProcessorEditor::updatePlayhead()
     const int step = p.currentSeqStep.load();
     const int col = step - page * 16;
     playhead.on = (p.seqIsPlaying.load() || p.isDawPlaying.load()) && col >= 0 && col < 16;
-    playhead.col = col;
+    playhead.col = col; playhead.colour = S116::skin().theme().ledOn;
     playhead.setVisible (playhead.on);
     if (playhead.on)
     {
