@@ -271,6 +271,9 @@ private:
     int timerBlinkCounter = 0;
     int currentPage = 0;
     int seqCurrentPage = 0;
+    bool seqPageClipboard[9][16] = { { false } };
+    int lastShownBpm = -1;
+    std::unique_ptr<juce::FileChooser> presetChooser;
 
     void syncStepButtons();
 

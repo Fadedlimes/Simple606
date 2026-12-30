@@ -166,7 +166,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
         seqPageBtns[i].onClick = [this, i]
         {
             for (int k = 0; k < 4; ++k) seqPageBtns[k].setToggleState (k == i, juce::dontSendNotification);
-            this->seqCurrentPage = i; this->repaint();
+            this->seqCurrentPage = i; this->syncStepButtons(); this->updatePlayhead();
         };
         pageSeq.addAndMakeVisible (seqPageBtns[i]);
     }
@@ -175,6 +175,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
 
     tempoSlider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     tempoSlider.setRange (40.0, 240.0);
+    tempoSlider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     tempoAtt = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, "seq_bpm", tempoSlider);
     tempoSlider.setWantsKeyboardFocus (false); tempoSlider.setMouseClickGrabsKeyboardFocus (false);
     pageSeq.addAndMakeVisible (tempoSlider);
@@ -206,11 +207,17 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     {
         seqMuteBtns[v].setButtonText ("M"); seqMuteBtns[v].getProperties().set ("s116Compact", true);
         seqSoloBtns[v].setButtonText ("S"); seqSoloBtns[v].getProperties().set ("s116Compact", true);
+        seqMuteBtns[v].setClickingTogglesState (true);
         seqMuteAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "mute_" + juce::String (vIds[v]), seqMuteBtns[v]);
+        seqSoloBtns[v].setClickingTogglesState (true);
         seqSoloAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "solo_" + juce::String (vIds[v]), seqSoloBtns[v]);
         pageSeq.addAndMakeVisible (seqMuteBtns[v]); pageSeq.addAndMakeVisible (seqSoloBtns[v]);
     }
     pageSeq.addChildComponent (playhead);
+    playhead.setInterceptsMouseClicks (false, false);
+    playhead.colour = juce::Colour (0xffa855f7);
+    pageSeq.addMouseListener (this, false);   // grid clicks land on pageSeq
+    seqPageBtns[0].setToggleState (true, juce::dontSendNotification);
 
     // ---------------- MIXER ----------------
     for (int v = 0; v < 8; ++v)
@@ -246,7 +253,9 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
 
         mixerMuteBtns[v].setButtonText ("M"); mixerMuteBtns[v].getProperties().set ("s116Compact", true);
         mixerSoloBtns[v].setButtonText ("S"); mixerSoloBtns[v].getProperties().set ("s116Compact", true);
+        mixerMuteBtns[v].setClickingTogglesState (true);
         mixerMuteAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "mute_" + juce::String (vIds[v]), mixerMuteBtns[v]);
+        mixerSoloBtns[v].setClickingTogglesState (true);
         mixerSoloAtts[v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "solo_" + juce::String (vIds[v]), mixerSoloBtns[v]);
         pageMixer.addAndMakeVisible (mixerMuteBtns[v]); pageMixer.addAndMakeVisible (mixerSoloBtns[v]);
     }
@@ -278,6 +287,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
             fxMatrixToggles[r][v].setButtonText ("");
             fxMatrixToggles[r][v].getProperties().set ("s116Step", true);
             fxMatrixToggles[r][v].setWantsKeyboardFocus (false);
+            fxMatrixToggles[r][v].setClickingTogglesState (true);
             fxMatrixAtts[r][v] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "route_" + juce::String (fxNames[r]).toLowerCase() + "_" + juce::String (vIds[v]), fxMatrixToggles[r][v]);
             pageFx.addAndMakeVisible (fxMatrixToggles[r][v]);
         }
@@ -669,7 +679,7 @@ void Super606AudioProcessorEditor::layoutSeq()
     seqCopyBtn.setBounds (x, 8, 65, 26); x += 69;
     seqPasteBtn.setBounds (x, 8, 65, 26); x += 74;
     for (int p = 0; p < 4; ++p) { seqPageBtns[p].setBounds (x, 8, 34, 26); x += 38; }
-    seqLengthCombo->setBounds (x, 8, 140, 30); x += 144;
+    seqLengthCombo->setBounds (x, 2, 140, 40); x += 144;
     tempoSlider.setBounds (x, 4, 40, 40); x += 44;
     // grid
     const int trackHeaderW = 86, rowH = 40, gridY = topBarH + 4;
@@ -730,6 +740,7 @@ void Super606AudioProcessorEditor::paint (juce::Graphics& g)
 void Super606AudioProcessorEditor::timerCallback()
 {
     ++timerBlinkCounter;
+    if (bpm() != lastShownBpm) { lastShownBpm = bpm(); refreshBpm(); }
     bool needRepaint = false;
     const bool daw = p.isDawPlaying.load();
     if (daw != p.isDawPlaying.load()) {}
@@ -780,8 +791,9 @@ void Super606AudioProcessorEditor::updatePlayhead()
     const int page = seqCurrentPage;
     const int step = p.currentSeqStep.load();
     const int col = step - page * 16;
-    playhead.on = (col >= 0 && col < 16);
+    playhead.on = (p.seqIsPlaying.load() || p.isDawPlaying.load()) && col >= 0 && col < 16;
     playhead.col = col;
+    playhead.setVisible (playhead.on);
     if (playhead.on)
     {
         auto r = stepCellBounds (0, col);
@@ -795,22 +807,22 @@ void Super606AudioProcessorEditor::clearStepPattern()
     for (int t = 0; t < 9; ++t)
         for (int s = 0; s < 64; ++s)
             p.stepPattern[t][s].store (false);
-    repaint();
+    syncStepButtons();
 }
 
 void Super606AudioProcessorEditor::copySeqPage()
 {
-    const int page = seqCurrentPage;
     for (int t = 0; t < 9; ++t)
         for (int s = 0; s < 16; ++s)
-            p.stepPattern[t][page * 16 + s].store (p.stepPattern[t][page * 16 + s].load());
-    // clipboard is the page itself (copy is a no-op snapshot); paste re-applies
-    repaint();
+            seqPageClipboard[t][s] = p.stepPattern[t][seqCurrentPage * 16 + s].load();
 }
 
 void Super606AudioProcessorEditor::pasteSeqPage()
 {
-    repaint();
+    for (int t = 0; t < 9; ++t)
+        for (int s = 0; s < 16; ++s)
+            p.stepPattern[t][seqCurrentPage * 16 + s].store (seqPageClipboard[t][s]);
+    syncStepButtons();
 }
 
 void Super606AudioProcessorEditor::triggerVoice (int voiceIndex, bool accented)
@@ -843,11 +855,7 @@ bool Super606AudioProcessorEditor::keyPressed (const juce::KeyPress& key)
 
 juce::Rectangle<int> Super606AudioProcessorEditor::stepCellBounds (int track, int step) const
 {
-    const int margin = 12, labelW = 70;
-    const int colW = (pageSeq.getWidth() - 2 * margin - labelW) / 16;
-    const int x = margin + labelW + step * colW;
-    const int y = margin + 40 + track * 44;
-    return { x, y, colW, 34 };
+    return stepButtons[track][step].getBounds();   // same geometry as the layout
 }
 
 int Super606AudioProcessorEditor::getStepIndexAt (const juce::Point<int>& pos, int& outTrack, int& outStep) const
@@ -870,7 +878,7 @@ void Super606AudioProcessorEditor::paintStepAt (int track, int step, bool val)
 
 void Super606AudioProcessorEditor::mouseDown (const juce::MouseEvent& e)
 {
-    if (currentPage == 2)
+    if (currentPage == 2 && e.eventComponent == &pageSeq)
     {
         int t, s;
         if (getStepIndexAt (e.getPosition(), t, s) >= 0)
@@ -931,16 +939,15 @@ void Super606AudioProcessorEditor::hideGestureSoon()
 
 int Super606AudioProcessorEditor::bpm() const
 {
-    auto* par = dynamic_cast<juce::AudioParameterFloat*> (p.apvts.getParameter ("seq_bpm"));
-    return (int) p.apvts.getParameter ("seq_bpm")->getValue();
+    return juce::roundToInt (p.apvts.getRawParameterValue ("seq_bpm")->load());
 }
 
 void Super606AudioProcessorEditor::setBpm (const juce::String& text)
 {
-    auto* par = dynamic_cast<juce::AudioParameterFloat*> (p.apvts.getParameter ("seq_bpm"));
+    auto* par = p.apvts.getParameter ("seq_bpm");
     if (par == nullptr) return;
-    const double v = juce::jlimit (40.0, 240.0, text.getDoubleValue());
-    par->setValueNotifyingHost (v);
+    const float v = juce::jlimit (40.0f, 240.0f, text.getFloatValue());
+    par->setValueNotifyingHost (par->convertTo0to1 (v));
     refreshBpm();
 }
 
@@ -951,27 +958,38 @@ void Super606AudioProcessorEditor::refreshBpm()
 
 void Super606AudioProcessorEditor::savePreset()
 {
-    juce::FileChooser fc ("Save Simple606 Preset", juce::File::getSpecialLocation (juce::File::userDesktopDirectory), "*.simple606");
-    if (fc.browseForFileToSave (true))
-    {
-        auto xml = p.apvts.copyState().toXmlString();
-        fc.getResult().replaceWithText (xml);
-    }
+    presetChooser = std::make_unique<juce::FileChooser> ("Save Simple606 Preset",
+        juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Preset.simple606"), "*.simple606");
+    presetChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                    | juce::FileBrowserComponent::warnAboutOverwriting,
+        [this] (const juce::FileChooser& fc)
+        {
+            const auto file = fc.getResult();
+            if (file == juce::File()) return;
+            juce::MemoryBlock mb;
+            p.getStateInformation (mb);
+            if (auto xml = juce::AudioProcessor::getXmlFromBinary (mb.getData(), (int) mb.getSize()))
+                file.replaceWithText (xml->toString());
+            else
+                file.replaceWithData (mb.getData(), mb.getSize());
+        });
 }
 
 void Super606AudioProcessorEditor::loadPreset()
 {
-    juce::FileChooser fc ("Load Simple606 Preset", juce::File::getSpecialLocation (juce::File::userDesktopDirectory), "*.simple606");
-    if (fc.browseForFileToOpen())
-    {
-        auto xml = fc.getResult().loadFileAsString();
-        auto vt = juce::ValueTree::fromXml (xml);
-        if (vt.isValid())
+    presetChooser = std::make_unique<juce::FileChooser> ("Load Simple606 Preset",
+        juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.simple606");
+    presetChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+        [this] (const juce::FileChooser& fc)
         {
-            p.apvts.replaceState (vt);
+            const auto file = fc.getResult();
+            if (! file.existsAsFile()) return;
+            juce::MemoryBlock mb;
+            file.loadFileAsData (mb);
+            p.setStateInformation (mb.getData(), (int) mb.getSize());
+            updateThemeColors();
             syncStepButtons();
-        }
-    }
+        });
 }
 
 #if S606_ENABLE_DEBUG_AUDIT
