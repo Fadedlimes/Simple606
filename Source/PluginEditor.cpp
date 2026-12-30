@@ -14,6 +14,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     auto mono   = juce::Typeface::createSystemTypefaceFor (BinaryData::ShareTechMonoRegular_ttf,
                                                            BinaryData::ShareTechMonoRegular_ttfSize);
     S116::skin().setTypefaces (barlow, mono);
+    S116::skin().setTextScale (1.15f);
 
     state = juce::ValueTree ("UI_STATE");
 
@@ -63,6 +64,8 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     addAndMakeVisible (bpmLcd);
     bpmCaption.setText ("BPM", juce::dontSendNotification);
     bpmCaption.getProperties().set ("style", "caption");
+    bpmCaption.getProperties().set ("s116AutoContrast", true);
+    bpmCaption.getProperties().set ("s116OnDark", true);
     addAndMakeVisible (bpmCaption);
     gestureLcd.setLines ({ "S-606 / READY" });
     bpmLcd.onCommit = [this] (const juce::String& t) { setBpm (t); };
@@ -674,11 +677,11 @@ void Super606AudioProcessorEditor::layoutSeq()
     const int availW = W - margin * 2;
     // transport bar
     int x = margin;
-    seqStartStop.setBounds (x, 8, 70, 26); x += 74;
-    seqClearBtn.setBounds (x, 8, 65, 26); x += 69;
-    seqCopyBtn.setBounds (x, 8, 65, 26); x += 69;
-    seqPasteBtn.setBounds (x, 8, 65, 26); x += 74;
-    for (int p = 0; p < 4; ++p) { seqPageBtns[p].setBounds (x, 8, 34, 26); x += 38; }
+    seqStartStop.setBounds (x, 6, 70, 34); x += 74;
+    seqClearBtn.setBounds (x, 6, 65, 34); x += 69;
+    seqCopyBtn.setBounds (x, 6, 65, 34); x += 69;
+    seqPasteBtn.setBounds (x, 6, 65, 34); x += 74;
+    for (int p = 0; p < 4; ++p) { seqPageBtns[p].setBounds (x, 6, 34, 34); x += 38; }
     seqLengthCombo->setBounds (x, 2, 140, 40); x += 144;
     tempoSlider.setBounds (x, 4, 40, 40); x += 44;
     // grid
@@ -797,7 +800,8 @@ void Super606AudioProcessorEditor::updatePlayhead()
     if (playhead.on)
     {
         auto r = stepCellBounds (0, col);
-        playhead.setBounds (r.getX(), 0, r.getWidth(), pageSeq.getHeight());
+        const int bottom = stepCellBounds (8, col).getBottom();
+        playhead.setBounds (r.getX(), r.getY() - 2, r.getWidth(), bottom - r.getY() + 4);
         playhead.repaint();
     }
 }

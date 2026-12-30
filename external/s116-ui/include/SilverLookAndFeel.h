@@ -270,64 +270,17 @@ public:
         const float rad = juce::jmin (4.0f, face.getWidth() * 0.25f, face.getHeight() * 0.25f);
         if (pressed) face.translate (0.0f, 2.0f);
 
-        // raised ledge button: drop shadow, face, top highlight, bottom shade
-        g.setColour (t.btnLedge.withAlpha (0.7f));
-        g.fillRoundedRectangle (full.withTrimmedLeft (3).withTrimmedRight (3).translated (0.0f, 2.0f), rad + 1.0f);
-        g.setColour (t.btnTop);
+        // flat key: solid colour and a clear border, no lens or glow
+        juce::ignoreUnused (black);
+        const juce::Colour offCol = lightPanel ? juce::Colour (0xffaab0bb) : t.ledOff;
+        auto fill = on ? onCol : offCol;
+        if (over) fill = fill.brighter (0.15f);
+        g.setColour (fill);
         g.fillRoundedRectangle (face, rad);
-        {
-            juce::Graphics::ScopedSaveState ss (g);
-            juce::Path fp; fp.addRoundedRectangle (face, rad);
-            g.reduceClipRegion (fp);
-            // top highlight / bottom shade (raised shading, both states)
-            g.setColour (juce::Colours::white.withAlpha (0.20f));
-            g.fillRect (face.getX(), face.getY(), face.getWidth(), 1.0f);
-            g.setGradientFill (juce::ColourGradient::vertical (
-                juce::Colours::transparentBlack, face.getY(),
-                black.withAlpha (0.35f), face.getBottom()));
-            g.fillRect (face);
-            if (pressed)
-            {
-                g.setColour (black.withAlpha (0.20f)); g.fillRect (face);
-                g.setGradientFill (juce::ColourGradient::vertical (black.withAlpha (0.6f), face.getY(),
-                                                                   juce::Colours::transparentBlack, face.getY() + 6.0f));
-                g.fillRect (face);
-            }
-            else if (over)
-            {
-                g.setColour (juce::Colours::white.withAlpha (0.05f)); g.fillRect (face);
-            }
-        }
-
-        // 1 px boundary outline (off-state edge vs panel)
-        g.setColour (edge);
-        g.drawRoundedRectangle (face.withTrimmedLeft (1).withTrimmedTop (1), rad, 1.0f);
-
-        // the lens (the only on/off difference)
-        auto lens = face.withTrimmedLeft (4).withTrimmedRight (4).withTrimmedTop (4).withTrimmedBottom (4);
-        g.setColour (black);
-        g.fillRoundedRectangle (lens.expanded (1.0f), rad);
-        g.setColour (on ? onCol : t.ledOff);
-        g.fillRoundedRectangle (lens, rad - 1.0f);
-        {
-            juce::Graphics::ScopedSaveState ss (g);
-            juce::Path fp; fp.addRoundedRectangle (lens, rad - 1.0f);
-            g.reduceClipRegion (fp);
-            if (on)
-            {
-                g.setColour (onCol.withAlpha (0.12f)); g.fillRoundedRectangle (lens.expanded (3.0f, 2.0f), rad);
-                g.setColour (onCol.withAlpha (0.22f)); g.fillRoundedRectangle (lens.expanded (1.5f, 1.0f), rad);
-                g.setGradientFill (juce::ColourGradient (
-                    juce::Colours::white.withAlpha (0.18f), lens.getCentreX(), lens.getCentreY() - lens.getHeight() * 0.15f,
-                    juce::Colours::transparentBlack, lens.getCentreX(), lens.getCentreY() + lens.getHeight() * 0.45f, true));
-                g.fillRect (lens);
-            }
-            else
-            {
-                g.setColour (black.withAlpha (0.6f));
-                g.fillRect (lens.getX(), lens.getY(), lens.getWidth(), 1.0f);
-            }
-        }
+        g.setColour (juce::Colours::white.withAlpha (on ? 0.35f : 0.25f));
+        g.fillRect (face.getX() + rad, face.getY() + 1.5f, face.getWidth() - 2.0f * rad, 1.0f);
+        g.setColour (on ? onCol.darker (0.6f) : edge.withAlpha (0.5f));
+        g.drawRoundedRectangle (face.reduced (0.75f), rad, 1.5f);
     }
 
     void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&,
@@ -648,7 +601,7 @@ public:
                                    float baseSize, float kern) {
                 g.setFont (makeFont (baseSize, kern));
                 const auto col = textColour (base, surface);
-                if (! noShadow) {
+                if (! noShadow && col.getPerceivedBrightness() > 0.5f) {
                     g.setColour (juce::Colours::black);
                     g.drawText (txt, textRect.translated (0.0f, -1.0f), just, false);
                 }

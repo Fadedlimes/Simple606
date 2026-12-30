@@ -235,7 +235,7 @@ namespace S116
                 g.fillRect (4.0f, 22.0f, w - 8.0f, 1.0f);
 
                 g.setFont (f);
-                g.setColour (juce::Colours::black);
+                g.setColour (juce::Colours::black.withAlpha (t.heading.getPerceivedBrightness() > 0.5f ? 1.0f : 0.0f));
                 g.drawText (title, tr.translated (0, -1), juce::Justification::centredLeft, false);
                 g.setColour (t.heading);
                 g.drawText (title, tr, juce::Justification::centredLeft, false);
@@ -262,7 +262,7 @@ namespace S116
             }
             const juce::Rectangle<float> tr (left + lineW + 12.0f, cy - 10.0f, tw + 4.0f, 20.0f);
             g.setFont (f);
-            g.setColour (juce::Colours::black); g.drawText (title, tr.translated (0, -1), juce::Justification::centred, false);
+            g.setColour (juce::Colours::black.withAlpha (t.heading.getPerceivedBrightness() > 0.5f ? 1.0f : 0.0f)); g.drawText (title, tr.translated (0, -1), juce::Justification::centred, false);
             g.setColour (t.heading);            g.drawText (title, tr, juce::Justification::centred, false);
 
             drawScrew (g, { 12.0f + 5.5f, 13.0f + 5.5f });
@@ -313,7 +313,7 @@ namespace S116
                 g.setColour (col); g.drawText (text, r, juce::Justification::centredLeft, false);
                 return;
             }
-            g.setColour (juce::Colours::black); g.drawText (text, r.translated (0, -1), just, false);
+            g.setColour (juce::Colours::black.withAlpha (col.getPerceivedBrightness() > 0.5f ? 1.0f : 0.0f)); g.drawText (text, r.translated (0, -1), just, false);
             g.setColour (col);                  g.drawText (text, r, just, false);
         }
 
