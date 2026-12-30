@@ -351,7 +351,6 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
     setWantsKeyboardFocus (true);
     setMouseClickGrabsKeyboardFocus (true);
     updateThemeColors();
-    refreshBpm();
     setPage (0);
     startTimerHz (30);
     setResizeLimits (1200, 560, 2250, 1080);
@@ -361,6 +360,7 @@ Super606AudioProcessorEditor::Super606AudioProcessorEditor (Super606AudioProcess
 #endif
     uiReady = true;
     resized();
+    refreshBpm();
 }
 
 Super606AudioProcessorEditor::~Super606AudioProcessorEditor()
@@ -1540,6 +1540,41 @@ void Super606AudioProcessorEditor::checkMembers()
     std::cout << "CHECKMEMBERS DONE\n";
 }
 
+void Super606AudioProcessorEditor::auditClicks()
+{
+    setPage (2);
+    bool ok = true;
+    // Transport
+    std::cout << "CLICK START/STOP visible=" << seqStartStop.isVisible() << " enabled=" << seqStartStop.isEnabled()
+              << " onClick=" << (seqStartStop.onClick ? "set" : "NULL") << "\n";
+    std::cout << "CLICK CLEAR visible=" << seqClearBtn.isVisible() << " enabled=" << seqClearBtn.isEnabled()
+              << " onClick=" << (seqClearBtn.onClick ? "set" : "NULL") << "\n";
+    std::cout << "CLICK COPY visible=" << seqCopyBtn.isVisible() << " enabled=" << seqCopyBtn.isEnabled()
+              << " onClick=" << (seqCopyBtn.onClick ? "set" : "NULL") << "\n";
+    std::cout << "CLICK PASTE visible=" << seqPasteBtn.isVisible() << " enabled=" << seqPasteBtn.isEnabled()
+              << " onClick=" << (seqPasteBtn.onClick ? "set" : "NULL") << "\n";
+    for (int i = 0; i < 4; ++i)
+        std::cout << "CLICK PAGE" << (i+1) << " visible=" << seqPageBtns[i].isVisible() << " enabled=" << seqPageBtns[i].isEnabled()
+                  << " onClick=" << (seqPageBtns[i].onClick ? "set" : "NULL") << "\n";
+    for (int v = 0; v < 8; ++v)
+        std::cout << "CLICK M" << v << " visible=" << seqMuteBtns[v].isVisible() << " enabled=" << seqMuteBtns[v].isEnabled()
+                  << " attached=" << (seqMuteAtts[v] != nullptr ? "yes" : "no") << "\n";
+    // M/S buttons intercept clicks?
+    bool a,b; seqMuteBtns[0].getInterceptsMouseClicks (a,b); std::cout << "CLICK M0 interceptsMouseClicks=" << a << "\n";
+    // step buttons
+    bool c,d; stepButtons[0][0].getInterceptsMouseClicks (c,d); std::cout << "CLICK step[0][0] interceptsMouseClicks=" << c << " (editor handles drag-paint)\n";
+    // tempo
+    std::cout << "CLICK tempo slider range=" << tempoSlider.getMinimum() << ".." << tempoSlider.getMaximum()
+              << " value=" << tempoSlider.getValue() << "\n";
+    // length combo
+    std::cout << "CLICK length combo items=" << seqLengthCombo->combo.getNumItems() << "\n";
+    // transport state
+    std::cout << "CLICK transport isPlaying=" << p.seqIsPlaying.load() << " isDawPlaying=" << p.isDawPlaying.load() << "\n";
+    setPage (0);
+    std::cout << "CLICK PASS (no crash)\n";
+}
+
+
 void Super606AudioProcessorEditor::runSnapshots()
 {
     for (int pg = 0; pg < 6; ++pg)
@@ -1580,7 +1615,7 @@ void Super606AudioProcessorEditor::runAllAudits()
     auditFocus(); auditAttachments(); auditRepaint(); auditStepGrid();
     auditInventory(); auditHeader(); auditUnstyled(); auditTextFormats(); auditLayoutRules(); auditAlign(); auditUnique(); auditSize(); auditValue();
     auditZeroSize(); auditKickPan(); auditHideDiff(); auditPanelContain(); auditCaptionAlign(); auditStartupSmoke();
-    auditHeaderOverlap(); auditRowFlush(); auditPanelInner(); auditProbes(); auditMixer();
+    auditHeaderOverlap(); auditRowFlush(); auditPanelInner(); auditProbes(); auditMixer(); auditClicks();
     restoreDefaults();
     std::cout << "BUILD " S606_BUILD_ID " DUMP " << dumpHash << "\n";
     std::cerr << "AUDITS DONE\n";

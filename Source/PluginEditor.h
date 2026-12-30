@@ -325,6 +325,7 @@ public:
     void auditProbes();
     void auditPanelInner();
     void auditMixer();
+    void auditClicks();
     void restoreDefaults();
     void checkMembers();
     void runSnapshots();
