@@ -612,7 +612,7 @@ void Super606AudioProcessorEditor::layoutFx()
     for (int v = 0; v < 8; ++v)
     {
         fxColLabels[v].setJustificationType (juce::Justification::centred);
-        fxColLabels[v].setBounds (margin + labelW + v * colW, margin + 24 + 3 * 44 + 4, colW, 16);
+        fxColLabels[v].setBounds (margin + labelW + v * colW, margin + 4, colW, 16);
     }
     const int unitY = margin + 3 * 44 + 40 + 12;
     const int unitW = (gridW - 3 * 8) / 4;
@@ -1271,9 +1271,9 @@ void Super606AudioProcessorEditor::auditAlign()
     bool ok = true;
     for (int v = 0; v < 8; ++v)
     {
-        const int stripC = mixerStripLabels[v].getBounds().getCentreX();
+        const int stripC = mixerPanel[v]->getBounds().getCentreX();
         const int panC = mixerPanDials[v].getBounds().getCentreX();
-        const int faderLane = mixerFaders[v].getBounds().getX() + (int)(mixerFaders[v].getWidth()*0.62f);
+        const int faderLane = mixerFaders[v].getBounds().getCentreX();
         const int msC = (mixerMuteBtns[v].getBounds().getCentreX() + mixerSoloBtns[v].getBounds().getCentreX())/2;
         if (std::abs(stripC-panC)>2 || std::abs(stripC-faderLane)>2 || std::abs(stripC-msC)>2)
         { std::cout<<"ALIGN FAIL strip "<<v<<" strip="<<stripC<<" pan="<<panC<<" lane="<<faderLane<<" ms="<<msC<<"\n"; ok=false; }
@@ -1494,11 +1494,10 @@ void Super606AudioProcessorEditor::auditMixer()
             const int dialC = mixerPanDials[v].getBounds().getCentreX();
             const int capC = mixerPanLabels[v].getBounds().getCentreX();
             const int plateC = mixerPanPlates[v].getBounds().getCentreX();
-            const int laneC = mixerFaders[v].getBounds().getCentreX();
             const int volC = mixerPlates[v].getBounds().getCentreX();
             const int msC = (mixerMuteBtns[v].getBounds().getCentreX() + mixerSoloBtns[v].getBounds().getCentreX()) / 2;
-            if (std::abs(dialC-cx)>2||std::abs(capC-cx)>2||std::abs(plateC-cx)>2||std::abs(laneC-cx)>2||std::abs(volC-cx)>2||std::abs(msC-cx)>2)
-            { std::cout << "MIXALIGN FAIL strip " << v << " cx=" << cx << " dial=" << dialC << " lane=" << laneC << " ms=" << msC << "\n"; ok=false; }
+            if (std::abs(dialC-cx)>2||std::abs(capC-cx)>2||std::abs(plateC-cx)>2||std::abs(mixerFaders[v].getBounds().getCentreX()-cx)>2||std::abs(volC-cx)>2||std::abs(msC-cx)>2)
+            { std::cout << "MIXALIGN FAIL strip " << v << " cx=" << cx << " dial=" << dialC << " lane=" << mixerFaders[v].getBounds().getCentreX() << " ms=" << msC << "\n"; ok=false; }
             if (mixerFaders[v].getBounds().getY()!=faderTop || mixerFaders[v].getBounds().getBottom()!=faderTop+faderH)
             { std::cout << "MIXFADER FAIL strip " << v << "\n"; ok=false; }
         }
