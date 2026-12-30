@@ -93,7 +93,7 @@ Pre-compiled binaries for Linux, Windows and macOS are built by GitHub Actions. 
 
 ## Building from source
 
-You'll need:
+What you'll need:
 
 - CMake 3.22 or newer
 - A C++17 compiler (GCC, Clang or MSVC)
