@@ -659,11 +659,12 @@ void Super606AudioProcessorEditor::layoutSeq()
     seqCopyBtn.setBounds (x, 8, 65, 26); x += 69;
     seqPasteBtn.setBounds (x, 8, 65, 26); x += 74;
     for (int p = 0; p < 4; ++p) { seqPageBtns[p].setBounds (x, 8, 34, 26); x += 38; }
-    seqLengthCombo->setBounds (x, 8, 120, 30); x += 124;
+    seqLengthCombo->setBounds (x, 8, 140, 30); x += 144;
     tempoSlider.setBounds (x, 4, 40, 40); x += 44;
     // grid
     const int trackHeaderW = 86, rowH = 40, gridY = topBarH + 4;
     const int stepW = (availW - trackHeaderW - 16) / 16;
+    const int pageOffset = seqCurrentPage * 16;
     for (int t = 0; t < 9; ++t)
     {
         const int y = gridY + (t * rowH);
@@ -680,6 +681,8 @@ void Super606AudioProcessorEditor::layoutSeq()
             int groupOffset = (s / 4) * 4;
             int stepX = margin + trackHeaderW + 4 + (s * stepW) + groupOffset;
             stepButtons[t][s].setBounds (stepX, y + 2, stepW - 2, rowH - 4);
+            int actualStep = pageOffset + s;
+            stepButtons[t][s].setToggleState (p.stepPattern[t][actualStep].load(), juce::dontSendNotification);
         }
     }
     for (int s = 0; s < 16; ++s)
@@ -919,7 +922,7 @@ void Super606AudioProcessorEditor::hideGestureSoon()
 int Super606AudioProcessorEditor::bpm() const
 {
     auto* par = dynamic_cast<juce::AudioParameterFloat*> (p.apvts.getParameter ("seq_bpm"));
-    return par != nullptr ? (int) par->convertFrom0to1 (p.apvts.getParameter ("seq_bpm")->getValue()) : 0;
+    return (int) p.apvts.getParameter ("seq_bpm")->getValue();
 }
 
 void Super606AudioProcessorEditor::setBpm (const juce::String& text)
@@ -927,7 +930,7 @@ void Super606AudioProcessorEditor::setBpm (const juce::String& text)
     auto* par = dynamic_cast<juce::AudioParameterFloat*> (p.apvts.getParameter ("seq_bpm"));
     if (par == nullptr) return;
     const double v = juce::jlimit (40.0, 240.0, text.getDoubleValue());
-    par->setValueNotifyingHost (par->convertTo0to1 (v));
+    par->setValueNotifyingHost (v);
     refreshBpm();
 }
 
